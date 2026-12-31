@@ -1,0 +1,80 @@
+[
+  {
+    "id": "openclaw-delivery",
+    "title": "OpenClaw 让中断前的回答留在会话里",
+    "summary": "回复已写完，发送途中服务重启，结果还能找回来。",
+    "body": [
+      "OpenClaw 在 12 月 31 日发布了版本号为 2026.12.25 的更新。它修复了一个容易误判的故障：模型已经答完，但负责传递消息的网关重启，或命令行生成会话摘要失败，用户可能看不到这份回答。现在这两种情况下都能保留成稿。",
+      "多助手协作也有变化。切换模型，或整理历史记录时本轮任务超时，子助手交回的结果仍留在对话里。接入 Codex 时，如果上一份摘要还在生成，系统会先等它完成，避免再次发送中断前已保存的消息。"
+    ],
+    "source": "OpenClaw",
+    "url": "https://github.com/openclaw/openclaw/releases/tag/v2026.12.25?expanded=true",
+    "date": "2026-12-31",
+    "category": "任务恢复"
+  },
+  {
+    "id": "hermes-error-draft",
+    "title": "Hermes 把报错整理成求助草稿",
+    "summary": "桌面预览版可带着出错现场另开对话，由用户确认发送。",
+    "body": [
+      "Hermes Agent 的桌面预览版给一类报错加了「Ask Hermes」按钮：应用知道哪里失败了，却没有现成的修复动作。点击后，新对话会预填失败的操作、出错位置和错误原文。用户可以先读、补充，再发送。",
+      "这条捷径有两个细节。生成草稿时会去掉密钥、登录信息和用户主目录路径；如果无法判断该找哪个助手，或打开新对话会丢掉用户正在编辑的文字，按钮就不会出现。"
+    ],
+    "source": "Nous Research",
+    "url": "https://github.com/NousResearch/hermes-agent/releases/tag/canary.20261231T064742Z-v1.1.2",
+    "date": "2026-12-31",
+    "category": "桌面助手"
+  },
+  {
+    "id": "gemini-december",
+    "title": "Gemini 把日程、邮件和跑腿放进同一段对话",
+    "summary": "Google 的十二月回顾展示了助手如何在后台办事、在前台提示。",
+    "body": [
+      "Google 在 12 月 29 日的月度回顾中介绍了新版 Gemini 助手。每天早上，它可以把邮件要点和日程冲突汇在一起。白天若发现两场会议撞了时间，或者有一封急件还没回复，它可以回到同一段对话提醒你。",
+      "助手在后台做什么，也能从图标看出来。听你说话、思考、等待你补充信息时，标志各有变化；操作邮箱或日历时，它会变成对应应用的图标。这套连续对话体验首批面向美国、加拿大、澳大利亚和韩国。"
+    ],
+    "source": "Google",
+    "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-december-2026/",
+    "date": "2026-12-29",
+    "category": "个人助理"
+  },
+  {
+    "id": "ollama-stream",
+    "title": "Ollama 优化长回答的逐段输出",
+    "summary": "少做一次次全文复制，长回复的输出开销随之下降。",
+    "body": [
+      "Ollama 0.40.26 改进了兼容 OpenAI Responses API 的流式输出。过去每收到一小段文字，程序都要把前面攒下来的内容再复制一遍。现在正文和推理内容各用一块缓冲区，新增片段可以直接接到末尾。",
+      "项目维护者在一台 M5 Max 上把 64 KiB 的内容拆成 16,384 个片段。五次本地测试中，打包并写出这些片段的耗时中位数从 81.03 毫秒降到 38.56 毫秒。测试没算模型生成和网络传输，因此不能据此推断整段回答会快一倍。"
+    ],
+    "source": "Ollama",
+    "url": "https://github.com/ollama/ollama/releases/tag/v0.40.26",
+    "date": "2026-12-24",
+    "category": "本地模型"
+  },
+  {
+    "id": "codex-progress",
+    "title": "Codex 可以实时跟进耗时工具任务",
+    "summary": "任务没结束，也能看到外部工具报回的进展。",
+    "body": [
+      "Codex CLI 0.180.0 能持续跟进通过 MCP 接入的长任务，在终端界面和脚本运行时显示实时进度。比如外部工具分批处理文件，只要它持续报告进展，用户就能在最终结果返回前看到更新。",
+      "一轮工作还在进行时，用户也可以另开会话，或按名称、编号回到其他对话。处理长对话时，Codex 会在开始下一轮前把新输入的文字也算进上下文占用，再判断是否需要先压缩历史记录。"
+    ],
+    "source": "OpenAI",
+    "url": "https://github.com/openai/codex/releases/tag/rust-v0.180.0",
+    "date": "2026-12-23",
+    "category": "开发工具"
+  },
+  {
+    "id": "dot-meetings",
+    "title": "ChatGPT 的 dot 能在会中核对承诺",
+    "summary": "私下追问刚才说定了什么，会后收到纪要和待办。",
+    "body": [
+      "大家同意转写后，dot 可以通过电脑音频跟进会议，无需以参会者身份加入。比如会上说到要交付一份材料，你可以私下问它：「刚才答应发整套方案，还是只发报价那一页？」",
+      "结束录音后，会议纪要和行动项会存入 ChatGPT Space。对会上承诺的工作，dot 还可以主动准备一份草稿供审阅。此次先向符合条件的 macOS 桌面端 Business 和 Enterprise 用户开放，企业工作区需要管理员先启用。"
+    ],
+    "source": "OpenAI",
+    "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes",
+    "date": "2026-12-22",
+    "category": "语音协作"
+  }
+]

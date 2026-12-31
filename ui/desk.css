@@ -1,0 +1,48 @@
+.desk {font-variant-numeric:tabular-nums}
+.desk > input,.desk textarea {width:100%}
+.desk textarea {resize:vertical;min-height:84px;max-height:200px;line-height:1.6}
+.desk .row {gap:12px}
+.desk-fields {flex-wrap:wrap}
+.desk-fields input {min-width:0;flex:auto}
+.desk-fields input[type="date"] {flex-basis:145px}
+.desk-fields input[type="time"] {flex-basis:105px}
+.desk-fields button {flex:none}
+.desk-toggle {cursor:pointer}
+.desk-toggle select {width:auto;flex-shrink:0}
+.desk-toggle small,.desk-task small,.desk-temp small {display:block;margin-top:4px}
+.desk input[type="checkbox"] {flex:none;appearance:auto;accent-color:var(--mint,#34f2d8);width:16px;height:16px;cursor:pointer;margin:0}
+.desk-task,.desk-note label,.desk-delete {display:flex;align-items:center;gap:10px}
+.desk-task {flex:1;min-width:0;text-align:left;line-height:1.6;overflow-wrap:anywhere}
+.desk-task small {margin:0 0 2px}
+.desk-task svg,.desk-delete {flex:none}
+.desk-task[aria-pressed=true] svg {color:var(--blue,#719afc)}
+.desk-delete {color:var(--sub,#aaa);justify-content:center;width:32px;height:32px;border-radius:8px}
+.desk-delete:hover {color:inherit;background:var(--hover,#303030)}
+.desk-group {margin-top:8px}
+.desk .desk-note {display:block;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.6}
+.desk-note label {cursor:pointer;min-height:32px;gap:7px}
+.desk-note .row {padding-top:4px}
+.desk-temp {padding:12px 0;overflow-wrap:anywhere}
+.desk-temp strong {font-size:34px;font-weight:500;letter-spacing:-.04em}
+.desk-temp span:last-child,.desk-day span:last-child {text-align:right}
+.desk-temp span:first-child {flex-shrink:0}
+.desk-day > span {flex:1}
+.desk-day > span:nth-child(2) {text-align:center}
+.desk-day > span:last-child {flex:1.5;white-space:nowrap}
+.desk a {text-decoration:none}
+.desk a:hover {color:inherit}
+.desk a svg {vertical-align:middle}
+.desk-error {font-size:14px;color:var(--red,#e39c97)}
+.desk-summary {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:6px;font-size:14px;text-align:left;line-height:1.6;padding:3px 0}
+.desk-summary:hover .muted {color:inherit}
+.desk-summary .desk-line {display:flex;align-items:baseline;gap:12px}
+.desk-line > span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk-line time,.desk-line b {font-variant-numeric:tabular-nums;flex:none}
+.desk-line time {width:40px;color:var(--sub,#aaa);font-size:13px}
+.desk-line b {font-size:17px;font-weight:500}
+@media(max-width:480px) {
+  .desk .row {gap:7px}
+  .desk-fields button {flex:auto}
+  .desk-fields input[type="text"] {flex-basis:150px}
+  .desk-day {font-size:13px}
+}
