@@ -8,6 +8,7 @@
 body{isolation:isolate;background:var(--bg)}
 #field,#core{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
 #core{z-index:-1;pointer-events:auto;outline-offset:-3px}
+#silk{position:fixed;z-index:-1;pointer-events:none;transform:translate(-50%,-50%)}
 #field{background:#101010}
 main{grid-template-columns:var(--left) 1fr var(--right);pointer-events:none}
 .bar,aside,.interact,.spacefoot button,#mobile,#leaveSolo,dialog{pointer-events:auto}

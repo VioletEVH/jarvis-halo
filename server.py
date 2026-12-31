@@ -34,7 +34,8 @@ except ImportError:
 HOST, PORT = "127.0.0.1", 18471
 UI = Path(__file__).resolve().parent / "ui"
 CLASSIC_UI = Path(r"E:\knowledge\jarvis\星环-01\ui")
-STAR_ENTRY = "/star02/index.html"
+STAR02_UI = Path(r"E:\knowledge\jarvis\星环-02\ui")
+STAR_ENTRY = "/star03/index.html"
 IDLE_SECONDS = 300
 MIME = {
     ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -108,7 +109,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", location)
         self.send_header("Connection", "close")
         self.send_header("X-Jarvis-Server", "1")
-        self.send_header("X-Jarvis-UI", "star02")
+        self.send_header("X-Jarvis-UI", "star03")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
@@ -153,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _static(self, path):
         # Keep relative asset URLs under the selected UI. APIs always use /api/...
-        if path in ("/classic", "/star02"):
+        if path in ("/classic", "/star02", "/star03"):
             destination = path + "/" + self.path[len(path):]
             return self._headers(307, "text/plain", 0, location=destination)
         root = UI
@@ -161,7 +162,10 @@ class Handler(BaseHTTPRequestHandler):
             root = CLASSIC_UI
             path = path[len("/classic"):]
         elif path.startswith("/star02/"):
+            root = STAR02_UI
             path = path[len("/star02"):]
+        elif path.startswith("/star03/"):
+            path = path[len("/star03"):]
         rel = unquote(path[1:]) if path.startswith("/") else ""
         if path == "/":
             rel = "index.html"
@@ -289,14 +293,15 @@ def _probe_ui(port, path):
 
 def _running_entry(port):
     version = _probe_ui(port, "/")
-    if version == "star02":
+    if version == "star03":
         return "/"
-    if version == "classic":
+    if version in ("classic", "star02"):
         if _probe_ui(port, STAR_ENTRY):
             return STAR_ENTRY
+        current = "01" if version == "classic" else "02"
         raise RuntimeError(
-            "星环 01 正在运行，但这份副本缺少 ui\\star02\\index.html。\n"
-            "请先保存草稿，再关闭所有 Jarvis 窗口，等任务结束并空闲 5 分钟后重新启动星环 02。"
+            f"星环 {current} 正在运行，但这份副本缺少 ui\\star03\\index.html。\n"
+            "请先保存草稿，再关闭所有 Jarvis 窗口，等任务结束并空闲 5 分钟后重新启动星环 03。"
         )
     raise RuntimeError(f"无法启动本机服务，请检查端口 {port} 是否被其他程序占用。")
 
@@ -328,7 +333,7 @@ def main():
         except RuntimeError as exc:
             if os.name == "nt" and not args.serve:
                 import ctypes
-                ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 02", 16)
+                ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 03", 16)
             elif sys.stderr:
                 print(str(exc), file=sys.stderr)
             raise SystemExit(1) from None

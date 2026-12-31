@@ -1,5 +1,5 @@
-// The two canvases share a world coordinate system. The distant field only repaints
-// when the viewport or palette changes; all interactive light is on the front plane.
+// All three layers share a centre. The distant field only repaints
+// when the viewport or palette changes; the body moves inside the outer tracks.
 (() => {
 'use strict';
 const cv=document.getElementById('core'),field=document.getElementById('field'),sky=document.getElementById('sky');
@@ -28,9 +28,14 @@ function resize(){
  zone=sky.getBoundingClientRect();
  if(!zone.width||!zone.height){X=w/2;Y=h*.45;R=w*.4;T=min(R,h*.3)}
  else{
-  X=zone.x+zone.width*.5;Y=zone.y+zone.height*.497;
+  X=zone.x+zone.width*.5;Y=zone.y+zone.height*.491;
   R=min(zone.width*(w<=980?.402:.459),zone.height*.697);
   T=min(zone.height*.474,R*.913);
+ }
+ Silk.canvas.hidden=!zone.width||!zone.height;
+ if(!Silk.canvas.hidden){
+  const radius=min(zone.width*(w<=980?.387:.337),zone.height*.497);
+  Silk.size(X,Y,radius,radius*(w<=980?.94:.837),d)
  }
  dirty=true;wake()
 }
@@ -127,81 +132,10 @@ function pinpoints(colors){
   g.fillStyle=colors[i%7];g.fillRect(x,y,r,r)
  }
 }
-// rotation, depth, warp, width, phase, spectrum pair, luminosity
-const bands=[
- [-.48,.65,.19,.135,.15,2,1,.69],
- [.49,.63,.24,.173,1.45,4,3,.7],
- [-.13,.8,.12,.12,3.7,0,4,.60],
- [-.78,.38,.205,.144,4.1,6,4,.82],
- [.09,.48,.235,.168,5.52,5,3,.93],
- [-.40,.57,.21,.19,2.10,3,0,.96],
- [.16,.40,.265,.115,.24,1,2,.8],
- [-.17,.24,.24,.21,1.31,5,3,.79]
-];
-function silk(colors){
- const small=R<235, N=small?124:188, M=small?23:46;
- const ca=cos(az),sa=sin(az),cb=cos(tilt),sb=sin(tilt);
- const tt=t*.23,phase=sin(t*.7);
- const breath=.015*sin(t*.88)+.026*energy;
- for(let i=0;i<bands.length;i++){
-  const [rotation,ratio,bend,width,off,idx,idx2,weight]=bands[i],tone=colors[idx],second=colors[idx2];
-  const theta=(rotation+.16*sin(tt+off))*(1-f)+f*(-.35+.11*phase);
-  const cs=cos(theta),sn=sin(theta);
-  const pts=[];
-  for(let j=0;j<=N;j++){
-   const a=tau*j/N,x=cos(a),y=sin(a);
-   const spin=a*2+off+tt*(i%2?-1:1);
-   const r=.926+.042*sin(spin+tt*.15)+breath+.032*energy*cos(a*6+t*3+i);
-   const u=(r*x+.027*sin(3*a+tt+off))*(1-f)+f*.916*x;
-   const v=(ratio*y+bend*sin(spin+.38*sin(a+tt))+.042*cos(3*a-tt*.65+i))*(1-f)+f*(.46*y+(i-3.5)*.103);
-   const z=(.58*y+.135*cos(spin+tt))*(1-f)+f*.72*y;
-   const twist=2*a+off+tt*.91, widthNow=width*(.82+.18*sin(3*a+tt-off));
-   const dx=widthNow*(x*cos(twist)+.31*sin(a+off))*(1-f)+f*.026*x;
-   const dy=widthNow*(.86*y*cos(twist)+.75*sin(a+off+tt)+.27*sin(spin+off))*(1-f)+f*.033;
-   const dz=widthNow*(.92*sin(a+off));
-   function point(x,y,z){
-    const hor=x*cs-y*sn,vert=x*sn+y*cs,depth=z*ca+hor*sa;
-    return [(hor*ca-z*sa)*R*1.025,(vert*cb-depth*sb)*T*.992]
-   }
-   const [px,py]=point(u,v,z),[vx,vy]=point(dx,dy,dz);
-   pts.push([px,py,vx,vy])
-  }
-  const grad=g.createLinearGradient(-R,-T*.19,R,T*.19);
-  grad.addColorStop(0,tone+'88');grad.addColorStop(.15,tone);
-  grad.addColorStop(.48+.12*sin(off+tt),second);grad.addColorStop(.87,tone);grad.addColorStop(1,tone+'99');
-  g.strokeStyle=grad;
-  // The broad surface is translucent. Most light gathers along two outer strands.
-  for(let n=0;n<=M;n++){
-   const q=n/M*2-1,edge=n===0||n===M;
-   g.beginPath();
-   for(let j=0;j<=N;j++){
-    const p=pts[j];g.lineTo(p[0]+p[2]*q,p[1]+p[3]*q)
-   }
-   g.closePath();
-   g.lineWidth=edge?1.04:.83;
-   g.globalAlpha=(edge?.53:.16+.083*cos(n*.51+off)+.042*sin(n*25)+.095*q*q*q*q)*weight;
-   g.stroke();
-   if(edge){g.lineWidth=4;g.globalAlpha=.104*weight;g.stroke();g.lineWidth=18;g.globalAlpha=.027*weight;g.stroke()}
-   else if(n%7===0){
-    g.lineWidth=10;g.globalAlpha=.047*weight;g.stroke();
-   }
-  }
-  g.fillStyle=tone;
-  for(let j=0;j<(small?550:1280);j++){
-   const [r,m,z,u,p]=dust[(j+i*345)%dust.length],a=(r+t*.008)%1*N,k=a|0,q=(m*2-1)*(1.16+z*z*.6);
-   const pt=pts[k],next=pts[k+1];
-   const x=pt[0]+(next[0]-pt[0])*(a-k)+pt[2]*q, y=pt[1]+(next[1]-pt[1])*(a-k)+pt[3]*q;
-   g.globalAlpha=(.25+.6*u)*(.63+.34*sin(72*z+t));
-   const size=.36+p*p*1.13;g.fillRect(x,y,size,size)
-  }
-  const p=pts[Math.floor(((.45+.151*i+t*.018)%1)*N)];
-  flare(g,p[0]+p[2],p[1]+p[3],i%2===0?2.03:1.05,tone,.95)
- }
-}
 function draw(ms){
  raf=0;
- const dt=min(.1,(ms-stamp)/1000);
- if(stamp&&dt<(drag||state!=='idle'?.031:.048)){wake();return}
+ const dt=stamp?min(.1,(ms-stamp)/1000):0;
+ if(stamp&&dt<(drag?.015:.031)){wake();return}
  stamp=ms;
  const still=paused||theme==='mono'||reduce.matches;
  const thinking=state==='thinking',speaking=state==='speaking'||state==='listening';
@@ -213,7 +147,7 @@ function draw(ms){
  if(dirty)distant(colors);
  if(!zone.width||!zone.height)return;
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.translate(X,Y);g.globalCompositeOperation='lighter';
- pinpoints(colors);silk(colors);
+ pinpoints(colors);Silk.paint(g,t,az,tilt,f,energy,theme);
  if(!still)wake()
 }
 cv.addEventListener('pointerdown',e=>{
@@ -239,6 +173,7 @@ window.Orb={set(config){
  if(theme!==config.palette)dirty=true;
  theme=config.palette;paused=config.paused;mode=Number(config.form)||0;state=config.state;wake()
 }};
+Silk.canvas.addEventListener('redraw',wake);
 const ro=new ResizeObserver(resize);ro.observe(cv);ro.observe(sky);
 reduce.addEventListener('change',wake);document.addEventListener('visibilitychange',wake);resize()
 })();
