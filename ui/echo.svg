@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" fill="none">
+  <defs>
+    <linearGradient id="edge" x1="0" y1=".25" x2="1" y2=".65">
+      <stop stop-color="#fff9eb"/>
+      <stop offset=".26" stop-color="#efe3d6" stop-opacity=".58"/>
+      <stop offset=".5" stop-color="#a6a5a4" stop-opacity=".44"/>
+      <stop offset=".82" stop-color="#efdec8" stop-opacity=".81"/>
+      <stop offset="1" stop-color="#e0c89c" stop-opacity=".29"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1=".2" y1="0" x2=".78" y2="1">
+      <stop stop-color="#fff9e5" stop-opacity=".41"/>
+      <stop offset=".24" stop-color="#faf3e8" stop-opacity=".17"/>
+      <stop offset=".62" stop-color="#afa49c" stop-opacity=".02"/>
+      <stop offset=".89" stop-color="#a8a09a" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#fdecda" stop-opacity=".31"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".01" y1="0" x2=".94" y2=".15">
+      <stop stop-color="#fff4dc" stop-opacity=".47"/>
+      <stop offset=".22" stop-color="#f6ddbb" stop-opacity=".22"/>
+      <stop offset=".56" stop-color="#fceee2" stop-opacity=".07"/>
+      <stop offset=".88" stop-color="#ecdbcf" stop-opacity=".025"/>
+      <stop offset="1" stop-color="#f7d2a6" stop-opacity=".28"/>
+    </linearGradient>
+    <radialGradient id="lamp">
+      <stop stop-color="#fffcec"/>
+      <stop offset=".17" stop-color="#ffd599" stop-opacity=".92"/>
+      <stop offset=".52" stop-color="#ffbe66" stop-opacity=".29"/>
+      <stop offset="1" stop-color="#ffaf4f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop offset=".69" stop-color="#fff"/>
+      <stop offset=".88" stop-color="#fff" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="cut"><path d="M0 0h160v128H0z" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#cut)" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="#ffdeb7">
+      <circle cx="25" cy="43" r=".64"/><circle cx="33" cy="75" r=".54"/>
+      <circle cx="15" cy="58" r=".4"/><circle cx="55" cy="10" r=".63"/>
+      <circle cx="105" cy="13" r=".4"/><circle cx="131" cy="24" r=".58"/>
+      <circle cx="132" cy="43" r=".7"/><circle cx="126" cy="75" r=".4"/>
+      <circle cx="145" cy="68" r=".6"/><circle cx="117" cy="89" r=".35"/>
+    </g>
+    <path d="M30 31h7m-3.5-3.5v7M124 60h10m-5-5v10M41 28L56 14L69 7M105 8L121 23L127 34M127 65L118 76L112 80" stroke="#ffedce" stroke-width=".46" opacity=".48"/>
+    <path d="M113 15L119 21M124 30L125 32M123 72L117 78" stroke="#fff1dc" stroke-width=".79"/>
+    <!-- Braided spine, lateral muscles and divided clavicle plates. -->
+    <g stroke="url(#edge)" stroke-width=".9">
+      <path fill="url(#face)" d="M63 79L60 92L48 99L30 103Q16 107 10 128H39L44 118L64 109L72 82Z"/>
+      <path d="M62 93L65 89L66 83M61 98L53 101L33 106L23 113M45 108L58 103M49 110L63 103L69 85"/>
+      <path fill="url(#porcelain)" d="M97 61L96 80L103 91L124 99Q140 101 153 127L128 126L114 115L88 100L87 90L93 63Z"/>
+      <path fill="url(#face)" d="M82 73L80 89L75 103L78 107L89 95L91 77L90 67Z"/>
+      <path d="M75 77L72 97L68 106M77 78L76 95L74 101M97 82L103 96L112 101M101 82L105 89L110 92"/>
+      <path fill="url(#porcelain)" d="M43 127L44 119L62 110L65 115L60 128M76 127L83 111L99 100Q115 101 134 118L137 127M64 120L67 110L76 108L78 115L71 126Z"/>
+      <path d="M90 112L109 111L122 119M80 123L95 116H109L116 122M91 107L101 104L116 109"/>
+    </g>
+    <g stroke="#f6dcb5" stroke-width=".53" opacity=".58">
+      <path d="M88 76L82 81M88 80L81 86M87 85L81 90M86 90L78 97M97 67L101 68L101 75L108 86L115 88M98 69L104 73L108 80M99 75L104 84L112 91"/>
+      <path d="M70 86L68 87M69 89L67 90M68 92L66 93M67 95L65 96M103 94L122 101L137 109M128 100L140 108M20 114L28 108M25 114L43 106M33 115L46 108"/>
+      <path stroke-dasharray="1 2.8" d="M98 93L117 99M99 106L129 119M52 105L37 113M85 79L79 94"/>
+    </g>
+    <circle cx="70" cy="112" r="7" fill="url(#lamp)" opacity=".6"/>
+    <path stroke="#fff3d9" stroke-width=".92" d="M68 112L73 111"/>
+    <!-- Stepped ceramic cranial shield over a recessed optical strip. -->
+    <g stroke="url(#edge)" stroke-width=".91">
+      <path fill="url(#porcelain)" d="M46 39Q44 27 55 19L66 12Q77 7 95 13L107 20L116 33L117 45L109 58L99 62L87 48L80 40L66 38L56 41Z"/>
+      <path fill="url(#face)" d="M48 33L51 25L62 18L75 14L91 15L102 21L107 28L86 28L67 32L57 38L46 37Z"/>
+      <path d="M45 39L54 42L72 38L84 38L91 43L87 47L76 44L59 48L49 46Z"/>
+      <path fill="url(#porcelain)" d="M79 36L85 31L104 29L114 32L114 41L108 47L89 40Z"/>
+      <path fill="url(#face)" d="M102 41L116 39L119 52L112 65L104 67L98 64L92 51Z"/>
+    </g>
+    <g stroke="#e2cdb0" stroke-width=".48" opacity=".61">
+      <path d="M50 30L55 24L63 19M65 13L72 11L81 10M85 12L95 16L104 22M63 30L70 24L85 21L102 23M70 29L78 25L97 24M77 28L92 26M52 34L57 29L62 27"/>
+      <path d="M89 34L104 32L111 35M96 36L105 35L111 38M101 38L108 39M114 44L116 52L111 62M111 44L113 51L108 62M107 45L111 51L106 61"/>
+      <path stroke-dasharray=".5 2.1" d="M52 28L68 18L90 17L106 25M82 33L92 38L107 40"/>
+    </g>
+    <!-- The far optical rim sits deeper in shadow. -->
+    <path d="M53 22L46 29L41 39L42 43L39 50L41 59L47 72L54 78L57 73L50 47L48 35Z" fill="url(#porcelain)" stroke="#c9bda7" stroke-width=".69"/>
+    <path d="M41 39L47 42L47 47L42 45Z" fill="#19130e" fill-opacity=".83"/>
+    <path d="M42 42L46 44M41 48L44 49" stroke="#ead3b2" stroke-width=".82"/>
+    <circle cx="43.2" cy="42.7" r=".74" fill="#ffe2b9"/>
+    <!-- Recessed temple joint and the articulated jaw. -->
+    <g stroke="url(#edge)" stroke-width=".88">
+      <path fill="url(#face)" d="M48 46L55 47L60 50L71 48L78 46L84 51L83 65L78 71L65 78L54 80L51 77L51 71L48 69L49 66L47 64L48 61L42 59L42 57Z"/>
+      <path fill="url(#porcelain)" d="M65 52L78 47L87 51L84 61L76 66L70 73L60 76L63 68L71 60L63 57Z"/>
+      <path fill="url(#face)" d="M80 65L88 54L97 57L96 65L83 76L70 82L56 82L64 79Z"/>
+      <path d="M58 55L60 59L56 63L58 69L55 75M48 60L53 60L55 62M48 66L54 65L57 66M49 68H55L59 71M51 73L54 75M61 48L63 50L70 49M72 53L78 52L81 54L75 60M63 76L71 74L78 68"/>
+    </g>
+    <path d="M49 46L46 51L42 57L43 59L47 60M48 65L53 65M51 72L52 78L55 80L62 79M46 38L55 39L64 36" stroke="#fff5e0" stroke-width=".87"/>
+    <path d="M50 47L49 54L46 57M77 43L72 46M75 67L65 74M85 72L80 76M91 66L95 62M99 46L105 45" stroke="#eed9b8" stroke-width=".55"/>
+    <g transform="rotate(16 95 51)">
+      <path d="M88 43L95 39L103 42L105 52L101 60L94 63L86 58L85 51Z" stroke="url(#edge)" stroke-width=".96" fill="#211f1b" fill-opacity=".68"/>
+      <ellipse cx="95" cy="51" rx="7.1" ry="9.5" stroke="#e8dfcf" stroke-width=".45"/>
+      <ellipse cx="95" cy="51" rx="5.2" ry="7.3" stroke="#fff4e5" stroke-dasharray="9 2 5 4" stroke-width=".78"/>
+      <path d="M94 46L98 49L96 56L92 54Z" stroke="#e7be92" stroke-width=".58" fill="url(#face)"/>
+    </g>
+    <ellipse fill="url(#lamp)" cx="95" cy="51" rx="5" ry="6" opacity=".51"/>
+    <path stroke="#e4d9c6" stroke-width=".62" d="M102 57L111 65L114 64L123 46M118 52L120 55M102 44L110 39M100 45L96 42"/>
+    <ellipse fill="url(#lamp)" cx="56" cy="44.4" rx="12" ry="5.9"/>
+    <path d="M49 43L56 45L68 43" stroke="#ffdaa0" stroke-width=".89"/>
+    <ellipse cx="55.8" cy="44.4" rx="1.5" ry="1.1" fill="#fffdf6"/>
+    <path d="M58 17L67 12L78 10M92 13L99 15M108 22L112 28" stroke="#fffef6" stroke-width=".73"/>
+  </g>
+</svg>

@@ -136,7 +136,7 @@ def _finish(proc, thread_id, turn_id):
         proc.wait()
 
 
-def stream(prompt: str, cancel: threading.Event):
+def stream(prompt: str, cancel: threading.Event, assistant: str = "Jarvis"):
     """Yield stage, delta, usage and safe error records. Cancellation is silent."""
     if cancel.is_set():
         return
@@ -163,6 +163,11 @@ def stream(prompt: str, cancel: threading.Event):
         )
         inbox = queue.Queue()
         threading.Thread(target=_reader, args=(proc.stdout, inbox), daemon=True).start()
+        name = "Selena" if assistant == "Selena" else "Jarvis"
+        voice = ("用温和、好奇的口吻，留意细节，自然地回应。"
+                 if name == "Selena" else "沉着、利落，先给结论，必要时给出下一步。")
+        start = {**_START, "baseInstructions": _START["baseInstructions"].replace("Jarvis", name),
+                 "developerInstructions": _START["developerInstructions"] + voice}
         _send(proc, "initialize", _HELLO, 0)
         deadline = time.monotonic() + 25
         while not cancel.is_set():
@@ -191,7 +196,7 @@ def stream(prompt: str, cancel: threading.Event):
             result = packet.get("result") or {}
             if ident == 0:
                 _send(proc, "initialized", {})
-                _send(proc, "thread/start", _START, 1)
+                _send(proc, "thread/start", start, 1)
                 continue
             if ident == 1:
                 if not _isolated(result):

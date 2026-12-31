@@ -62,7 +62,7 @@
         <input id="desk-time" type="time" title="可选，不填为全天" aria-label="时间，可不填" value="${esc(input('time',''))}">
         ${button('add-task','添加安排','primary')}
       </div>
-      <span class="muted">不填时间即为全天。${alerts ? '指定时间后，Jarvis 运行时会准时提醒。' : '到点提醒已关闭。'}</span>
+      <span class="muted">不填时间即为全天。${alerts ? '指定时间后，工作台运行时会提醒。' : '到点提醒已关闭。'}</span>
       ${section('已过期',pending.filter(t => t.date < dateKey()))}
       ${section('今天',pending.filter(t => t.date === dateKey()))}
       ${section('接下来',pending.filter(t => t.date > dateKey()))}
@@ -72,7 +72,7 @@
   function memory() {
     return `<div class="stack desk">
       <div class="muted">新记忆只存在本机。勾选「带入对话」后，发送下一条消息时才会把该条记忆交给模型。</div>
-      <textarea id="desk-note" rows="3" placeholder="记下偏好、近况，或希望 Jarvis 了解的事…" aria-label="记忆内容" maxlength="800">${esc(input('note',''))}</textarea>
+      <textarea id="desk-note" rows="3" placeholder="记下偏好、近况，或希望助手了解的事…" aria-label="记忆内容" maxlength="800">${esc(input('note',''))}</textarea>
       <div class="row"><span class="muted">${memories.length} 条记忆 · ${memories.filter(m => m.share).length} 条带入对话</span>${button('add-note','保存记忆','primary')}</div>
       ${memories.map(m => `<div class="setting desk-note"><div>${esc(m.text)}</div><div class="row"><label class="muted"><input type="checkbox" data-desk-share="${esc(m.id)}" ${on(m.share)}>带入对话</label>${remove('note',m.id)}</div></div>`).join('')}
     </div>`;
@@ -101,7 +101,7 @@
         <select id="desk-interval" aria-label="自动更新简报频率">${[0,1,3,6].map(n => `<option value="${n}" ${interval===n?'selected':''}>${n ? '每 ' + n + ' 小时' : '关闭'}</option>`).join('')}</select>
       </label>
       ${toggle('aloud', readAloud, '朗读新消息','自动更新有新内容时，按语音偏好播报第一条标题。')}
-      <div class="muted">Jarvis 打开时生效。关闭窗口后会暂停检查。</div>
+      <div class="muted">工作台打开时生效。关闭窗口后会暂停检查。</div>
     </div>`;
   }
   function html(page) {

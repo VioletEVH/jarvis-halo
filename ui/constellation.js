@@ -7,7 +7,8 @@ const g=cv.getContext('2d'),bg=field.getContext('2d',{alpha:false});
 const {sin,cos,PI,abs,min,max,exp}=Math, tau=PI*2;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let w=0,h=0,d=1,X,Y,R,T,zone,dirty=true,stamp=0,t=0,drag=null,az=0,tilt=0;
-let theme='pearl',paused=false,mode=0,state='idle',f=0,energy=0,raf=0;
+let theme='pearl',paused=false,state='idle',f=0,energy=0,raf=0;
+let scene='',helper='Jarvis',pose='idle',variant='',mix=0,nodes;
 const palettes={
  pearl:['#65ebde','#c0f8ff','#537fff','#e5f0ff','#77aaff','#ffe0b4','#b3c5ff'],
  lunar:['#cae5ff','#f7f5ff','#619cff','#f2f1ff','#aeb7ff','#b4f8fc','#c0d5ff'],
@@ -32,10 +33,20 @@ function resize(){
   R=min(zone.width*(w<=980?.402:.459),zone.height*.697);
   T=min(zone.height*.474,R*.913);
  }
- Silk.canvas.hidden=!zone.width||!zone.height;
- if(!Silk.canvas.hidden){
+ Silk.canvas.hidden=!zone.width||!zone.height||(scene!=='fleet'&&helper==='Selena');
+ if(scene==='fleet'&&zone.width&&zone.height){
+  nodes=['.sel i','.jar i'].map(sel=>{
+   const b=document.querySelector('#fleet '+sel).getBoundingClientRect();
+   return {x:b.x+b.width/2,y:b.y+b.height/2,r:min(b.width*.424,b.height*.566)}
+  });
+  const jar=nodes[1];
+  Silk.size(jar.x,jar.y,jar.r,jar.r*.84,min(d*1.28,2.2))
+ }else if(!Silk.canvas.hidden){
   const radius=min(zone.width*(w<=980?.387:.337),zone.height*.497);
-  Silk.size(X,Y,radius,radius*(w<=980?.94:.837),d)
+  if(scene==='atlas')Y-=min(44,zone.height*.08);
+  Silk.size(X,Y,radius*(scene==='atlas'?.79:1),radius*(w<=980?.94:.837)*(scene==='atlas'?.79:1),d)
+ }else if(scene==='atlas'&&zone.width){
+  Y-=min(44,zone.height*.08)
  }
  dirty=true;wake()
 }
@@ -135,19 +146,33 @@ function pinpoints(colors){
 function draw(ms){
  raf=0;
  const dt=stamp?min(.1,(ms-stamp)/1000):0;
- if(stamp&&dt<(drag?.015:.031)){wake();return}
+ if(stamp&&dt<(drag ? .015 : helper==='Selena'&&!scene ? .045 : .031)){wake();return}
  stamp=ms;
  const still=paused||theme==='mono'||reduce.matches;
  const thinking=state==='thinking',speaking=state==='speaking'||state==='listening';
- const rate=still?1:1-exp(-dt*3.05);
- f+=((thinking?1:speaking?0:mode)-f)*rate;
+ const rate=still?1:1-exp(-dt*4.1);
+ const wanted=['idle','focus'].includes(pose)?'':pose;
+ if(still||mix<.045)variant=wanted;
+ mix+=((wanted&&wanted===variant?1:0)-mix)*(still?1:1-exp(-dt*7.8));
+ f+=((pose==='focus'?1:0)-f)*rate;
  energy+=((speaking?1:0)-energy)*rate;
  if(!still&&!drag)t+=dt*(thinking?1.96:speaking?1.42:.68);
  const colors=palettes[theme]||palettes.pearl;
  if(dirty)distant(colors);
  if(!zone.width||!zone.height)return;
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.translate(X,Y);g.globalCompositeOperation='lighter';
- pinpoints(colors);Silk.paint(g,t,az,tilt,f,energy,theme);
+ pinpoints(colors);
+ if(scene==='fleet'){
+  window.Origin.paint(g,t,zone,theme);
+  const [s,j]=nodes;
+  g.save();g.translate(s.x-X,s.y-Y);
+  Selena.paint(g,{t,theme,R:s.r,T:s.r*.79,small:true});
+  g.restore();g.save();g.translate(j.x-X,j.y-Y);
+  Silk.paint(g,t,0,0,0,0,theme);g.restore()
+ }else if(helper==='Selena'){
+  const k=scene==='atlas'?.77:1;
+  Selena.paint(g,{t,az,tilt,f,energy,theme,R:R*k,T:T*k,variant,mix})
+ }else Silk.paint(g,t,az,tilt,f,energy,theme,variant,mix);
  if(!still)wake()
 }
 cv.addEventListener('pointerdown',e=>{
@@ -163,6 +188,7 @@ cv.addEventListener('pointermove',e=>{
 cv.addEventListener('pointerup',()=>{if(drag&&!drag.moved)document.querySelector('#form').click();drag=null;wake()});
 cv.addEventListener('lostpointercapture',()=>drag=null);
 cv.addEventListener('keydown',e=>{
+ if(scene&&e.key.startsWith('Arrow'))return;
  if(['Enter',' '].includes(e.key)){e.preventDefault();document.querySelector('#form').click()}
  if(e.key.startsWith('Arrow')){
   e.preventDefault();az+=(e.key==='ArrowRight')*.16-(e.key==='ArrowLeft')*.16;tilt+=(e.key==='ArrowDown')*.16-(e.key==='ArrowUp')*.16;wake()
@@ -171,7 +197,25 @@ cv.addEventListener('keydown',e=>{
 });
 window.Orb={set(config){
  if(theme!==config.palette)dirty=true;
- theme=config.palette;paused=config.paused;mode=Number(config.form)||0;state=config.state;wake()
+ const changed=scene!==config.scene||helper!==config.helper;
+ const switched=helper!==config.helper;
+ const from=scene==='fleet'&&switched?nodes?.[config.helper==='Selena'?0:1]:null;
+ if(switched){az=tilt=0;mix=0}
+ scene=config.scene;helper=config.helper;pose=config.pose;
+ if(changed)resize();
+ theme=config.palette;paused=config.paused;state=config.state;
+ if(changed&&!paused&&theme!=='mono'&&!reduce.matches){
+  for(const layer of [cv,Silk.canvas]){
+   layer.getAnimations().forEach(a=>a.cancel());
+   if(layer.hidden)continue;
+   const translate=layer===cv?'':'translate(-50%,-50%) ';
+   const start=from?'translate('+(from.x-X)+'px,'+(from.y-Y)+'px) scale(.28)':'scale(.95)';
+   layer.style.transformOrigin=layer===cv?X+'px '+Y+'px':'center';
+   layer.animate([{opacity:from ? .68 : 0,transform:translate+start},{opacity:1,transform:translate+'scale(1)'}],
+    {duration:from?690:350,easing:'cubic-bezier(.22,.74,.19,1)'})
+  }
+ }
+ wake()
 }};
 Silk.canvas.addEventListener('redraw',wake);
 const ro=new ResizeObserver(resize);ro.observe(cv);ro.observe(sky);

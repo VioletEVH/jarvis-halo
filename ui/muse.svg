@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" fill="none">
+  <defs>
+    <linearGradient id="rim" x1="0" y1=".8" x2=".87" y2=".2">
+      <stop stop-color="#78a5c3" stop-opacity=".18"/>
+      <stop offset=".32" stop-color="#9bbcd8" stop-opacity=".76"/>
+      <stop offset=".62" stop-color="#f7fdff"/>
+      <stop offset=".78" stop-color="#abc7e7" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#eafaff" stop-opacity=".88"/>
+    </linearGradient>
+    <linearGradient id="silver" x1=".1" y1=".3" x2=".82" y2=".87">
+      <stop stop-color="#e0f3ff" stop-opacity=".38"/>
+      <stop offset=".16" stop-color="#a6d9ff" stop-opacity=".12"/>
+      <stop offset=".64" stop-color="#748db0" stop-opacity=".025"/>
+      <stop offset=".94" stop-color="#96bdd8" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#e4f8ff" stop-opacity=".43"/>
+    </linearGradient>
+    <linearGradient id="skin" x2=".96" y2="0">
+      <stop stop-color="#7ca1c6" stop-opacity=".03"/>
+      <stop offset=".58" stop-color="#b7e6ff" stop-opacity=".14"/>
+      <stop offset=".92" stop-color="#e5f7ff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".51"/>
+    </linearGradient>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop offset=".68" stop-color="#fff"/>
+      <stop offset=".87" stop-color="#fff" stop-opacity=".63"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="cut"><path fill="url(#fade)" d="M0 0h160v128H0z"/></mask>
+    <radialGradient id="glow">
+      <stop stop-color="#e4faff"/>
+      <stop offset=".16" stop-color="#96ebff" stop-opacity=".88"/>
+      <stop offset=".42" stop-color="#50baff" stop-opacity=".37"/>
+      <stop offset="1" stop-color="#3d91ed" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g mask="url(#cut)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Sparse registration stars, behind the figure. -->
+    <g fill="#b1deff">
+      <circle cx="18" cy="74" r=".48"/><circle cx="32" cy="49" r=".72"/>
+      <circle cx="38" cy="78" r=".44"/><circle cx="42" cy="17" r=".46"/>
+      <circle cx="58" cy="8" r=".62"/><circle cx="120" cy="26" r=".5"/>
+      <circle cx="134" cy="52" r=".65"/><circle cx="137" cy="77" r=".38"/>
+      <circle cx="118" cy="88" r=".4"/><circle cx="26" cy="85" r=".35"/>
+    </g>
+    <path stroke="#96c8eb" stroke-width=".4" opacity=".38" d="M38 61a44 44 0 0 1 14-43M45 70a44 44 0 0 0 8 10M109 13a44 44 0 0 1 13 20M29 46h10m-5-4v8m93 25h6m-3-3v6"/>
+    <path stroke="#caf3ff" stroke-width=".6" opacity=".6" d="M39 38q2-8 8-14M117 21l1 1m2 3 1 2"/>
+    <!-- Mantle, collarbone and the separated tendons under the jaw. -->
+    <g stroke="url(#rim)" stroke-width=".83">
+      <path fill="url(#silver)" d="M65 65Q67 84 58 92L43 99Q29 101 22 110L13 128H7Q12 103 21 99Q28 94 42 92L56 85L60 67Z"/>
+      <path fill="url(#skin)" d="M76 73Q74 87 83 99L93 108L89 116Q69 102 68 93L69 72Z"/>
+      <path d="M85 78L86 95Q91 104 95 107M81 76Q78 89 89 102M66 69L62 92L54 97"/>
+      <path fill="url(#silver)" d="M91 80L94 91Q100 97 122 100Q140 103 151 126L126 122Q121 111 99 107L92 103L87 85Z"/>
+      <path fill="url(#silver)" d="M20 128Q27 103 43 101Q62 98 80 111L89 119L86 128M99 128L97 117Q105 108 117 112L130 128"/>
+      <path d="M29 126Q37 113 44 112L68 113M34 127Q40 118 48 117H63L77 122L78 128M102 121L110 117L117 119"/>
+    </g>
+    <g stroke="#badfff" stroke-width=".5" opacity=".61">
+      <path d="M55 88L59 80M56 90L60 84M42 96Q19 97 13 113M60 100L66 97L77 107M70 74Q68 83 72 90L76 96M80 79L84 81M81 82L84 84M81 86L85 88M82 90L86 92M85 94L89 96"/>
+      <path d="M30 105Q52 98 72 109M32 108Q49 101 66 109M37 109Q51 104 60 109M102 99L119 104Q134 106 140 117M100 102L117 107M26 99L37 96"/>
+      <path stroke-dasharray=".3 2.5" d="M24 102L50 96M48 103L73 111M87 80L93 99M108 100L131 105"/>
+    </g>
+    <path fill="url(#glow)" d="M81 112a9 9 0 1 0 18 0a9 9 0 1 0-18 0" opacity=".54"/>
+    <path d="M90 104L94 111L91 120L87 112Z" stroke="#c9ecff" stroke-width=".6"/>
+    <!-- Long, offset crown plates. -->
+    <g stroke="url(#rim)" stroke-width=".92">
+      <path fill="url(#silver)" d="M51 53Q43 46 48 33Q53 16 72 12C87 8 103 14 110 26L114 37Q103 32 92 37L78 47Q68 43 60 53Z"/>
+      <path fill="url(#silver)" d="M47 43Q45 22 64 14Q76 8 88 11Q68 13 64 33L60 42L53 46Z"/>
+      <path d="M50 47Q54 36 76 30L91 29Q104 29 109 25M51 42L64 35M51 38L58 34"/>
+      <path fill="url(#skin)" d="M70 44L79 42L90 34Q104 31 112 35L113 40L110 43L105 41L93 42L87 47L81 51L77 57Z"/>
+      <path fill="url(#silver)" d="M49 49L45 53L46 61L54 70L57 79L68 72L71 58L62 52Z"/>
+    </g>
+    <g stroke="#bdddf7" stroke-width=".49" opacity=".52">
+      <path d="M52 33Q55 19 68 15M51 29Q57 17 71 13M66 31Q70 18 81 15M71 30Q76 18 85 15M74 29L81 27L88 15M78 27L97 26L104 22M83 25L96 24M88 23L96 22M56 47Q61 41 75 38L84 33"/>
+      <path stroke-dasharray=".5 2" d="M52 41Q69 28 95 31L108 27M50 58L56 69L57 74"/>
+    </g>
+    <!-- Receding side of the brow. -->
+    <path d="M108 24Q114 29 116 37L115 42L118 49L116 59L112 69L105 75L105 47L110 40Z" stroke="#abc2d2" stroke-width=".7" fill="url(#silver)"/>
+    <path d="M111 41L115 39L116 42L114 47L111 48Z" fill="#101823" fill-opacity=".79"/>
+    <path d="M112 44L115 42M113 49L116 48" stroke="#a8d7ed" stroke-width=".73"/>
+    <ellipse cx="113.4" cy="43.3" rx=".62" ry=".8" fill="#c4f2ff"/>
+    <!-- Profile. The cheek and chin float clear of the dark eye socket. -->
+    <path fill="url(#skin)" stroke="url(#rim)" stroke-width="1.05" d="M110 43Q109 47 114 53L117 57Q118 59 112 60L111 63L109 65L110 67L108 69Q107 77 103 78L91 77L77 70L72 62L75 55L84 57L91 49L100 46L105 48Z"/>
+    <path fill="url(#silver)" stroke="#bbd4ed" stroke-width=".79" d="M75 56L83 53L92 48L100 50L98 55L86 63L81 68L76 64Z"/>
+    <path d="M95 58L102 62L100 68L96 72L84 68L81 63M87 73L99 75L105 72M102 60L108 59L111 60M105 62L109 63M100 64L105 65L110 65M103 68L108 67M105 49L107 55L110 56" stroke="#c7dff1" stroke-width=".54" opacity=".72"/>
+    <path d="M108 44L114 54L117 57L112 59M101 77Q107 78 107 71" stroke="#f6fdff" stroke-width=".94"/>
+    <path d="M73 68L81 74L91 78L99 79L94 81L86 80L68 71Z" stroke="url(#rim)" stroke-width=".72" fill="url(#silver)"/>
+    <path d="M98 42Q103 38 111 41M96 47L100 49M84 59L91 54L96 53" stroke="#d7eeff" stroke-width=".75"/>
+    <ellipse fill="url(#glow)" cx="104" cy="45" rx="10.5" ry="6.2"/>
+    <path stroke="#c2f6ff" stroke-width="1" d="M97 44Q104 46 109 43"/>
+    <ellipse fill="#fff" cx="104.5" cy="44.5" rx="1.5" ry="1.15"/>
+    <!-- Ear bearing and a curved antenna. -->
+    <g transform="rotate(-21 68 56)">
+      <ellipse cx="68" cy="56" rx="8.5" ry="12" stroke="url(#rim)" stroke-width=".91" fill="#111921" fill-opacity=".69"/>
+      <ellipse cx="68" cy="56" rx="5.7" ry="8.7" stroke="#deedfb" stroke-width=".56" stroke-dasharray="11 3 22 6"/>
+      <ellipse cx="68" cy="56" rx="3.4" ry="5.8" stroke="#8bb6d7" stroke-width=".63"/>
+      <path d="M68 53V58" stroke="#ddfaff" stroke-width="1.1"/>
+    </g>
+    <path d="M60 53Q53 52 39 66L33 74Q45 64 61 60M50 58L41 66M51 61L59 57" stroke="url(#rim)" stroke-width=".82" fill="url(#silver)"/>
+    <circle cx="68" cy="55" r="6" fill="url(#glow)" opacity=".44"/>
+    <path d="M77 12Q99 8 109 27M46 36L44 42M72 87L74 92" stroke="#f3faff" stroke-width=".67"/>
+  </g>
+</svg>

@@ -26,7 +26,142 @@ const tones={
 const clamp=x=>max(0,min(1,x));
 const paths=new Float32Array((N+1)*K*12);
 const bands=Array.from({length:K*N},(_,j)=>j);
-function shape(t,az,tilt,focus,pulse){
+// Alternate silhouettes use the same closed ribbon mesh and material. Each
+// centreline is expressed in a local plane with a normal displacement, then
+// oriented by the camera. The normal is chosen along the narrow dimension of
+// a loop, not the eye direction, so edge-on turns never invert the surface.
+const spine=new Float64Array(N*3);
+function morph(i,t,az,tilt,variant,mix,focus,pulse){
+ const [, , ,off,width,twist, , ,gain]=arcs[i];
+ const k=i>>1, side=i%2?1:-1, layer=i/7, wave=t*1.63;
+ let roll=0,pitch=0,longitude=0,thickness=width,light=1,spin=twist,turns=1,rate=.34;
+ let point;
+ switch(variant){
+  case 'listen': {
+   // The two lips of each ripple move in opposite directions. An outward
+   // travelling crest hands its light off to the next shell without a cut.
+   const beat=t*2.35-k*1.43, r=.345+.212*k+.067*sin(beat)+side*.041;
+   roll=-.135+side*.028;pitch=.75+.055*side;
+   thickness=.049+.014*cos(beat);light=.64+.24*cos(beat);
+   rate=side*.61;
+   point=(a,u,v)=>{
+    const w=sin(3*a+side*wave+i*.43),rad=r+.025*w;
+    return [rad*u,rad*v,.055*w+.041*cos(2*a-wave+off)+.076*side];
+   };
+   break
+  }
+  case 'voice': {
+   const ph=t*3.38+off*.51,amp=.79+.11*sin(wave+off)+.072*pulse;
+   roll=-.036+.035*sin(t*.75+off);pitch=1.29;
+   thickness=.067;light=.56;turns=2;
+   point=(a,u,v)=>{
+    const z=8.05*u-ph,env=Math.exp(-2.75*u*u);
+    const height=amp*env*(.655*sin(z)+.175*sin(2*z+.67*t+off))+
+     (1-u*u)*(.445*(layer-.5)+.122*cos(4*u-t+off));
+    return [u*(.948+.063*sin(off)),.37*v+.055*side,-height];
+   };
+   break
+  }
+  case 'read': {
+   // Each wing has a fixed spine and a freer curled edge. Opposite leaves
+   // share a lift phase but retain different refractive surfaces.
+   const lift=.5+.5*cos(t*1.51-k*.83),arc=.34+.465*lift;
+   pitch=1.16;thickness=.068;light=.69;spin=side*.7;rate=.32*side;
+   point=(a,u,v)=>{
+    const p=.5+.5*side*u;
+    const bow=sin(PI*p);
+    const y=.39-arc*bow-p*(.29+.142*k)+.045*sin(6*p-wave+k*.56);
+    return [side*(.038+p*(.995-.077*k)),v*(.23+.192*p)+.099*bow,-y];
+   };
+   break
+  }
+  case 'orbit': {
+   roll=-.47+.06*sin(.57*t);
+   if(i>=5){
+    const r=.833+.102*(i-5);
+    pitch=1.31;thickness=i===6?.044:.029;light=.68;turns=0;spin=.1;rate=.16;
+    point=(a,u,v)=>[r*u,r*v,.018*sin(3*a+t*.91+i)];
+   }else{
+    longitude=i*PI/5+t*.205;
+    thickness=.089;light=.86;
+    point=(a,u,v)=>{
+     const r=.618+.028*cos(3*a+off+t*.83);
+     return [.89*r*u,.979*r*v,.088*sin(2*a+off+.42*t)];
+    };
+   }
+   break
+  }
+  case 'helix': {
+   // A closed return path follows the back of each strand, with small
+   // offsets at the ends to keep both turns of the tube continuous.
+   const spread=(k-1.5)*.054;
+   roll=-.51;pitch=1.45;thickness=.058;light=.52;turns=2;
+   point=(a,u,v)=>{
+    const phase=6.12*u-t*1.56+spread*2.32,rad=.314+spread;
+    return [.943*u,.136*v+side*rad*cos(phase),-side*rad*sin(phase)];
+   };
+   break
+  }
+  case 'bloom': {
+   const open=.5+.5*sin(1.14*t+i*.62);
+   roll=i*TAU/8-PI/2+.136*sin(t*.46);pitch=.27*side;
+   thickness=.082+.019*open;light=.87;spin=.44+off*.28;
+   point=(a,u,v)=>{
+    const p=.5+.5*u;
+    const leaf=.123+p*(.685+.205*open);
+    const curl=.168*sin(PI*p+.36*t)*p;
+    return [leaf,v*(.142+.152*p)+curl,.157*side*p+.085*v*cos(wave+off)];
+   };
+   break
+  }
+  case 'alert': {
+   // Two of the filaments move out to the rim; the user's normal form
+   // remains visible inside them. The host sets the notification envelope.
+   if(i!==5 && i!==6)return;
+   const beat=t*3.21+side*.87,r=.969+.127*sin(beat);
+   roll=-.21;pitch=.39;thickness=.036;light=.93+.22*cos(beat);
+   point=(a,u,v)=>[r*u,r*v,.054*sin(2*a+wave*side)];
+   break
+  }
+  default:return;
+ }
+ const c=cos(roll),s=sin(roll),p=cos(pitch),q=sin(pitch),l=cos(longitude),h=sin(longitude);
+ const ca=cos(az),sa=sin(az),ct=cos(tilt),st=sin(tilt);
+ // Local pitch and longitude precede the shared drag transform.
+ function basis(x,y,z){
+  const a=y*p-z*q,b=y*q+z*p,m=x*l-b*h,n=x*h+b*l;
+  const u=c*m-s*a,v=s*m+c*a,w=ca*n+sa*u;
+  return [ca*u-sa*n,ct*v-st*w,st*v+ct*w]
+ }
+ const ex=basis(1,0,0),ey=basis(0,1,0),ez=basis(0,0,1);
+ const keep=1-mix,base=i*(N+1)*12;
+ function blend(j,x,y,z){
+  for(let d=0;d<3;d++)paths[j+d]=paths[j+d]*keep+
+   (ex[d]*x+ey[d]*y+ez[d]*z)*mix;
+ }
+ for(let j=0;j<N;j++){
+  const a=j*TAU/N;
+  const [x,y,z]=point(a,cos(a),sin(a));
+  spine[j*3]=x;spine[j*3+1]=y;spine[j*3+2]=z;
+ }
+ for(let j=0;j<N;j++){
+  const a=j*TAU/N,m=j*3,before=(j+N-1)%N*3,after=(j+1)%N*3;
+  // Form a transverse pair from the central difference of the *actual*
+  // curve. Reusing a circular normal on the vocal waves tears their folds.
+  const x=spine[after]-spine[before],y=spine[after+1]-spine[before+1],z=spine[after+2]-spine[before+2];
+  const horiz=Math.hypot(x,y),len=Math.hypot(horiz,z);
+  const rx=y/horiz,ry=-x/horiz,nx=-ry*z/len,ny=rx*z/len,nz=-horiz/len;
+  const phi=spin+turns*a+.27*sin(a*3+off)+t*rate;
+  const size=thickness*(.94+.153*cos(3*a+off+t*.88));
+  const B=cos(phi)*size,D=sin(phi)*size,idx=base+j*12;
+  blend(idx,spine[m],spine[m+1],spine[m+2]);
+  blend(idx+4,rx*B+nx*D,ry*B+ny*D,nz*D);
+  blend(idx+8,nx*B-rx*D,ny*B-ry*D,nz*B);
+  paths[idx+3]=gain*(keep+mix*light/(1+.48*focus+.2*pulse));
+ }
+ paths.copyWithin(base+N*12,base,base+12);
+}
+function shape(t,az,tilt,focus,pulse,variant='',mix=0){
  const ca=cos(az),sa=sin(az),ct=cos(tilt),st=sin(tilt);
  const slow=t*.205, fade=1-focus;
  const breath=.013*sin(t*.84)+pulse*.022;
@@ -64,6 +199,7 @@ function shape(t,az,tilt,focus,pulse){
    paths[section+10]=(nz*B-rz*D)*widthHere;
    paths[section+11]=off;
   }
+  if(variant && mix>0)morph(i,t,az,tilt,variant,clamp(mix),focus,pulse);
  }
 }
 const header=`#version 300 es
@@ -354,9 +490,9 @@ function size(x,y,rx,ry,d){
   try{renderer?.resize(W,H)}catch(e){renderer=null;console.warn(e.message)}
  }
 }
-function paint(g,t,az,tilt,focus,pulse,theme){
+function paint(g,t,az,tilt,focus,pulse,theme,variant='',mix=0){
  const hues=tones[theme]||tones.pearl;
- shape(t,az,tilt,focus,pulse);
+ shape(t,az,tilt,focus,pulse,variant,mix);
  if(renderer)renderer.paint(t,hues,focus,pulse);
  else fallback(g,hues)
 }
