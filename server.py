@@ -11,6 +11,7 @@ import re
 import select
 import socket
 import subprocess
+import sys
 import threading
 import time
 from urllib.parse import unquote
@@ -32,6 +33,8 @@ except ImportError:
 
 HOST, PORT = "127.0.0.1", 18471
 UI = Path(__file__).resolve().parent / "ui"
+CLASSIC_UI = Path(r"E:\knowledge\jarvis\星环-01\ui")
+STAR_ENTRY = "/star02/index.html"
 IDLE_SECONDS = 300
 MIME = {
     ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -96,13 +99,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def _headers(self, status, mime, size=None):
+    def _headers(self, status, mime, size=None, *, location=None):
         self.send_response(status)
         self.send_header("Content-Type", mime)
         if size is not None:
             self.send_header("Content-Length", str(size))
+        if location:
+            self.send_header("Location", location)
         self.send_header("Connection", "close")
         self.send_header("X-Jarvis-Server", "1")
+        self.send_header("X-Jarvis-UI", "star02")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
@@ -146,6 +152,16 @@ class Handler(BaseHTTPRequestHandler):
         return self._static(path)
 
     def _static(self, path):
+        # Keep relative asset URLs under the selected UI. APIs always use /api/...
+        if path in ("/classic", "/star02"):
+            destination = path + "/" + self.path[len(path):]
+            return self._headers(307, "text/plain", 0, location=destination)
+        root = UI
+        if path.startswith("/classic/"):
+            root = CLASSIC_UI
+            path = path[len("/classic"):]
+        elif path.startswith("/star02/"):
+            path = path[len("/star02"):]
         rel = unquote(path[1:]) if path.startswith("/") else ""
         if path == "/":
             rel = "index.html"
@@ -154,9 +170,9 @@ class Handler(BaseHTTPRequestHandler):
         ):
             return self._reply({}, 404)
         try:
-            target = (UI / rel).resolve(strict=True)
+            target = (root / rel).resolve(strict=True)
             mime = MIME.get(target.suffix.lower())
-            if not mime or not target.is_relative_to(UI) or not target.is_file():
+            if not mime or not target.is_relative_to(root) or not target.is_file():
                 return self._reply({}, 404)
             content = target.read_bytes()
         except (OSError, ValueError, RuntimeError):
@@ -257,15 +273,32 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.tasks.pop(ident, None)
 
 
-def _is_running(port):
+def _probe_ui(port, path):
+    """Only reuse a Jarvis static page, never an unrelated listener."""
     with contextlib.closing(HTTPConnection(HOST, port, timeout=1.5)) as conn:
         try:
-            conn.request("GET", "/api/status")
+            conn.request("GET", path)
             response = conn.getresponse()
-            response.read(65536)
-            return response.status == 200 and response.getheader("X-Jarvis-Server") == "1"
+            if (response.status == 200 and response.getheader("X-Jarvis-Server") == "1"
+                    and response.headers.get_content_type() == "text/html" and response.read(65536)):
+                return response.getheader("X-Jarvis-UI", "classic")
         except (OSError, ValueError, EOFError, HTTPException):
-            return False
+            pass
+    return None
+
+
+def _running_entry(port):
+    version = _probe_ui(port, "/")
+    if version == "star02":
+        return "/"
+    if version == "classic":
+        if _probe_ui(port, STAR_ENTRY):
+            return STAR_ENTRY
+        raise RuntimeError(
+            "星环 01 正在运行，但这份副本缺少 ui\\star02\\index.html。\n"
+            "请先保存草稿，再关闭所有 Jarvis 窗口，等任务结束并空闲 5 分钟后重新启动星环 02。"
+        )
+    raise RuntimeError(f"无法启动本机服务，请检查端口 {port} 是否被其他程序占用。")
 
 
 def _open_app(url):
@@ -290,15 +323,18 @@ def main():
     try:
         server = Server(args.port)
     except OSError:
-        if _is_running(args.port):
-            if not args.serve:
-                _open_app(f"http://{HOST}:{args.port}/")
-            return
-        if os.name == "nt" and not args.serve:
-            import ctypes
-            ctypes.windll.user32.MessageBoxW(
-                None, f"无法启动本机服务，请检查端口 {args.port} 是否被其他程序占用。", "Jarvis", 16)
-        raise SystemExit(1)
+        try:
+            entry = _running_entry(args.port)
+        except RuntimeError as exc:
+            if os.name == "nt" and not args.serve:
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 02", 16)
+            elif sys.stderr:
+                print(str(exc), file=sys.stderr)
+            raise SystemExit(1) from None
+        if not args.serve:
+            _open_app(f"http://{HOST}:{args.port}{entry}")
+        return
     with server:
         if not args.serve:
             _open_app(server.origin + "/")

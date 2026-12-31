@@ -239,5 +239,5 @@
     });
     window.addEventListener('storage',e => { if (e.key === key) { load(); redraw(); } });
   }
-  window.Desk = {html, handle, summary, getMemory, getTasks, tick, attach};
+  window.Desk = {html, handle, summary, getMemory, getTasks, tick, attach, memoryCount:()=>memories.length};
 })();

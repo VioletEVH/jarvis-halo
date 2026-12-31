@@ -66,8 +66,9 @@ const moduleList=()=>[
  ['memory','memory','MEMORY','本地记忆']
 ];
 function modules(){
+ const stats={codex:info.codex,voice:Voice.state,sound:prefs.sound,sessions:sessions.filter(s=>s.turns.length).length,memories:Desk.memoryCount(),active:!!task};
  $('#modules').innerHTML=moduleList().filter(([act])=>!prefs.hidden.includes(act)).map(([act,sym,title,note])=>
- `<button data-do="${act}" class="mod">${icon(sym,25)}<span><b>${title}</b><small>${note}</small></span>${(act==='engine'&&task)||(act==='audio'&&Voice.state!=='idle')?'<i class="pin"></i>':icon('right',16)}</button>`).join('')||btn('modules','选择模块','grid');
+ Instruments.moduleRow(act,sym,title,note,stats)).join('')||btn('modules','选择模块','grid');
 }
 function art(){
  const state=Voice.state!=='idle'?Voice.state:task?'thinking':'idle';
@@ -92,6 +93,7 @@ function art(){
  modules()
 }
 function log(){
+ meter();
  const last=session().slice(-3).reverse().map(r=>[r.at,r.status==='running'?r.stage:r.status==='stopped'?'已停止 · '+r.q:r.q,r.status]);
  if(bootDesktop)last.push([bootDesktop,'已连接本机','done']);
  if(articles.length)last.push([bootNews,`已载入 ${articles.length} 条简报`,'done']);
@@ -102,13 +104,11 @@ function log(){
 
 const pct=n=>n==null?'—':Math.round(n)+'%';
 function meter(){
- $('#meter').innerHTML=[['cpu','CPU'],['memory','内存'],['disk','磁盘']].map(([key,title],idx)=>{
-  const v=info[key]??0;
-  const bars=Array.from({length:30},(_,k)=>`<rect x="${k*4}" width="2.4" height="10" y="8" rx=".8" fill="${k<Math.round(v*.3)?['var(--mint)','var(--blue)','#aaa'][idx]:'#393939'}"/>`).join('');
-  const trace=metrics.map((m,i)=>`${120-4*(metrics.length-i)},${24-(m[key]||0)*.22}`).join(' ');
-  const shape=idx===0&&metrics.length>4?`<polyline fill="none" stroke="var(--mint)" stroke-width="1.1" points="${trace}"/><circle fill="var(--mint)" r="1.9" cx="116" cy="${24-v*.22}"/>`:bars;
-  return `<div class="stat"><label>${title}</label><svg viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true">${shape}</svg><b>${pct(info[key])}</b></div>`
- }).join('')
+ Instruments.render(info,metrics,session(),task);
+ const power=$('#sourcePower');
+ power.hidden=info.battery==null;
+ power.innerHTML=icon(info.plugged?'bolt':'chip',14)+pct(info.battery);
+ power.title=info.plugged?'电池 · 已接通电源':'剩余电量'
 }
 function applist(){
  const apps=info.apps||[];
@@ -150,9 +150,10 @@ function answerBox(){
 }
 function feed(){
  $('#feed').innerHTML=answerBox()+
- group('news',stories(articles.slice(0,3))+btn('news',`全部 ${articles.length} 条`,'right','','more'),ib('refresh',fetching?'loader':'refresh',fetching?'刷新中':'刷新简报'))+
+ group('news',Brief.render(articles),Brief.controls()+ib('refresh',fetching?'loader':'refresh',fetching?'刷新中':'刷新简报'))+
  group('apps','<div id="appItems">'+applist()+'</div>')+
  group('calendar',Desk.summary('calendar'))+group('weather',Desk.summary('weather'));
+ Brief.restore()
 }
 function syncTurn(){
  const r=latest(),a=$('#answer');
@@ -360,7 +361,10 @@ function refreshPanel(reset=false){
 function panel(name,param='',push=true){if(Voice.state==='listening')Voice.stop();
  if(page&&push)stack.push([page,arg,inside.scrollTop]);
  page=name;arg=param;
- if(name==='story')selectedArticle=articles.find(a=>a.id===param);
+ if(name==='story'){
+  selectedArticle=articles.find(a=>a.id===param);
+  if(Brief.select(param))feed()
+ }
  if(!$panel.open)$panel.showModal();refreshPanel(true)
 }
 function closePanel(){
@@ -398,6 +402,7 @@ document.addEventListener('input',e=>{if(e.target.dataset.pref==='rate')$('#spee
 
 
 async function handle(action,v,b){
+ if(action.startsWith('brief:')){Brief.handle(action,v);feed();return}
  if(action.startsWith('desk:'))return Desk.handle(action,v);
  if(titles[action])return panel(action,v);
  switch(action){
@@ -485,7 +490,7 @@ $('#file').addEventListener('change',async e=>{
   setAttachment({name:file.name,text});input.focus()
  }catch{toast('没能读取这份文件。')}
 });
-function redraw(){feed();if(['calendar','memory','weather','initiative'].includes(page))refreshPanel()}
+function redraw(){feed();modules();if(['calendar','memory','weather','initiative'].includes(page))refreshPanel()}
 window.bridge={post,news,esc,ping,toast,redraw};
 Desk.attach();
 clock();art();log();meter();feed();status();tab('home');
