@@ -10,12 +10,13 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("Jarvis · 星环")]
-[assembly: AssemblyProduct("Jarvis Halo")]
+[assembly: AssemblyTitle("JarvisHalo")]
+[assembly: AssemblyProduct("JarvisHalo")]
+[assembly: AssemblyDescription("JarvisHalo")]
 [assembly: AssemblyVersion("0.7.0.0")]
 
 static class Desktop {
-    public const string Title = "Jarvis · 星环";
+    public const string Title = "JarvisHalo";
     public static string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JarvisHalo", "Desktop");
     public static EventWaitHandle Wake;
     public static byte[] Resource(string name) {
@@ -84,7 +85,7 @@ sealed class Halo : Form {
         Size = new Size(1250,810);
         MinimumSize = new Size(650,450);
         WindowState = FormWindowState.Maximized;
-        loading.Text = "J A R V I S    /    星 环";
+        loading.Text = "JarvisHalo";
         loading.Font = new Font("Microsoft YaHei UI",14,FontStyle.Regular);
         loading.ForeColor = Color.FromArgb(206,244,248);
         loading.TextAlign = ContentAlignment.MiddleCenter;
@@ -100,7 +101,7 @@ sealed class Halo : Form {
     async Task StartService() {
         string python = Path.Combine(Voice,@".venv\Scripts\python.exe");
         if(!File.Exists(python) || !File.Exists(Path.Combine(Root,@"windows\host.py")))
-            throw new IOException("找不到星环程序或语音环境。请确认原目录仍在：\n"+Root+"\n"+Voice);
+            throw new IOException("找不到 JarvisHalo 程序或语音环境。请确认原目录仍在：\n"+Root+"\n"+Voice);
         var start = new ProcessStartInfo(python,@"-I -B -u windows\host.py") {
             WorkingDirectory=Root, UseShellExecute=false, CreateNoWindow=true,
             RedirectStandardInput=true, RedirectStandardOutput=true, RedirectStandardError=true
@@ -109,11 +110,11 @@ sealed class Halo : Form {
         host = Process.Start(start);
         host.BeginErrorReadLine();
         var ready=host.StandardOutput.ReadLineAsync();
-        if(await Task.WhenAny(ready,Task.Delay(20000))!=ready) throw new IOException("星环启动超时，请关闭后重试。");
+        if(await Task.WhenAny(ready,Task.Delay(20000))!=ready) throw new IOException("JarvisHalo 启动超时，请关闭后重试。");
         string reply=await ready;
-        if(reply=="busy") throw new IOException("星环桌面端口 18475 已被占用。请稍后重试。");
+        if(reply=="busy") throw new IOException("JarvisHalo 桌面端口 18475 已被占用。请稍后重试。");
         if(reply=="voice") throw new IOException("没有找到离线音色，请先导入声音。");
-        if(reply!=Entry) throw new IOException("星环服务未能正常启动，请检查程序目录。");
+        if(reply!=Entry) throw new IOException("JarvisHalo 服务未能正常启动，请检查程序目录。");
         Drain(host.StandardOutput);
     }
 
@@ -134,7 +135,7 @@ sealed class Halo : Form {
             if(closing) return;
             host.Exited+=delegate {
                 if(!closing && IsHandleCreated) {
-                    try { BeginInvoke((Action)delegate{if(!closing) Error(new IOException("本机服务已退出，请重新打开星环。"));}); }
+                    try { BeginInvoke((Action)delegate{if(!closing) Error(new IOException("本机服务已退出，请重新打开 JarvisHalo。"));}); }
                     catch(InvalidOperationException){}
                 }
             };
@@ -180,12 +181,12 @@ sealed class Halo : Form {
                 if(closing)return;
                 if(!e.IsSuccess) {
                     if(e.WebErrorStatus!=CoreWebView2WebErrorStatus.OperationCanceled)
-                        Error(new IOException("未能打开星环工作台，请关闭后重试。"));
+                        Error(new IOException("未能打开 JarvisHalo，请关闭后重试。"));
                     return;
                 }
                 try {
                     string ok=await core.ExecuteScriptAsync("!!(window.bridge && window.Voice && document.querySelector('#composer'))");
-                    if(ok!="true") throw new IOException("星环界面加载失败，请检查界面文件。");
+                    if(ok!="true") throw new IOException("JarvisHalo 界面加载失败，请检查界面文件。");
                     loading.Hide(); web.Focus();
 #if CHECK
                     await Check(core);

@@ -10,6 +10,6 @@ if not errorlevel 1 (
 if errorlevel 1 (
     echo PDF support was not installed. Check the network and Python installation.
 ) else (
-    echo PDF support is enabled for this copy of Jarvis.
+    echo PDF support is enabled for this copy of JarvisHalo.
 )
 pause

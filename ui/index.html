@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-palette="pearl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#141414">
-<title>Jarvis · 星环 05</title>
+<title>JarvisHalo</title>
 <script defer src="copy.js"></script><script defer src="i18n.js"></script>
 <link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desk.css">
@@ -20,7 +20,7 @@
 <canvas id="core" aria-label="星环。拖动转向，轻点切换形态，方向键调整，回车切换" tabindex="0" role="button"></canvas>
 <canvas id="silk" aria-hidden="true"></canvas>
 <header class="bar">
- <div class="brand"><img src="mark.svg" alt="" width="36" height="36"><strong>JARVIS</strong><span class="online" id="link"><i></i><span>连接中</span></span></div>
+ <div class="brand"><img src="mark.svg" alt="" width="36" height="36"><strong>JarvisHalo</strong><span class="online" id="link"><i></i><span>连接中</span></span></div>
  <time id="clock"></time>
  <div class="modebar"><button data-do="assistants" id="engine" aria-expanded="false" aria-controls="fleet" title="切换助手"></button><span></span><button data-do="audio" id="voiceInfo"></button></div>
  <div class="tools"><button id="sourcePower" data-do="hardware"></button><button data-do="initiative" data-icon="bell" aria-label="主动问候与提醒"></button><button id="sound" data-do="sound"></button><button data-do="settings" data-icon="sliders" aria-label="偏好设置"></button><span class="divider"></span><button data-do="solo" data-icon="focus" aria-label="沉浸模式"></button><button data-do="full" data-icon="full" aria-label="全屏"></button></div>
@@ -64,7 +64,7 @@
 </div>
 <aside class="right" aria-label="信息台" id="feed"></aside>
 </main>
-<nav id="mobile"><button data-do="left">工作台</button><button data-do="home" aria-current="true">Jarvis</button><button data-do="right">信息台</button></nav>
+<nav id="mobile"><button data-do="left">工作台</button><button data-do="home" aria-current="true">JarvisHalo</button><button data-do="right">信息台</button></nav>
 <button data-do="solo" id="leaveSolo" data-icon="unfocus" aria-label="退出沉浸模式" hidden></button>
 <dialog id="panel" aria-labelledby="panelTitle"><div class="dialoghead"><button data-do="back" data-icon="back" aria-label="返回" hidden></button><h2 id="panelTitle"></h2><button data-do="close" aria-label="关闭" data-icon="x" autofocus></button></div><div id="inside"></div></dialog>
 <dialog id="file-preview" aria-label="预览附件"></dialog>

@@ -65,10 +65,6 @@ window.I18n=(()=>{
     if(!node.matches(ignore))for(const n of node.childNodes)scan(n);
   }
   function init(){
-    const title=document.querySelector('title');
-    const originalTitle=title.textContent;
-    const setTitle=()=>{title.textContent=originalTitle.replace('星环',({zh:'星环',en:'Halo',ja:'星環',ko:'헤일로'})[lang()])};
-    setTitle();
     document.documentElement.lang=tag(lang());
     scan(document.body);
     new MutationObserver(changes=>{
@@ -86,7 +82,7 @@ window.I18n=(()=>{
       prefs[id==='ui-language'?'language':'speechLanguage']=e.target.value;
       savePrefs();
       document.documentElement.lang=tag(lang());
-      if(id==='ui-language'){setTitle();clock();art();log();feed();}
+      if(id==='ui-language'){clock();art();log();feed();}
       refreshPanel();
       scan(document.body);
       document.getElementById(id)?.focus({preventScroll:true});

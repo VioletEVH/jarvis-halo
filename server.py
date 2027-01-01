@@ -1,4 +1,4 @@
-"""Jarvis local desktop server. Run with --serve for HTTP only."""
+"""JarvisHalo local desktop server. Run with --serve for HTTP only."""
 
 import argparse
 import contextlib
@@ -103,7 +103,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Jarvis"
+    server_version = "JarvisHalo"
     sys_version = ""
     timeout = 12
 
@@ -258,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(city, str) or not city.strip() or len(city) > 128:
                 return self._reply({"error": "请输入城市名称。"})
             if weather is None:
-                return self._reply({"error": "天气模块暂不可用，请重启 Jarvis。"})
+                return self._reply({"error": "天气模块暂不可用，请重启 JarvisHalo。"})
             try:
                 forecast = weather.lookup(city.strip())
             except Exception:
@@ -401,7 +401,7 @@ def _select_server(port, *, allow_alternate):
             server.alternate = True
             return server, server.origin + ENTRY
     raise RuntimeError(
-        f"端口 {port} 仍由旧版星环使用。请先保存草稿、等待任务完成，关闭旧窗口和标签页。"
+        f"端口 {port} 仍由旧版 JarvisHalo 使用。请先保存草稿、等待任务完成，关闭旧窗口和标签页。"
         "约 5 分钟后再启动，即可在原端口继续使用本机记录。"
     )
 
@@ -433,7 +433,7 @@ def main():
     except RuntimeError as exc:
         if os.name == "nt" and not args.serve:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 05", 16)
+            ctypes.windll.user32.MessageBoxW(None, str(exc), "JarvisHalo", 16)
         elif sys.stderr:
             print(str(exc), file=sys.stderr)
         raise SystemExit(1) from None

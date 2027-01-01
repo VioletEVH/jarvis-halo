@@ -1,4 +1,4 @@
-// Start Star 05 first. Only static assets use the loopback server; API requests use fixtures.
+// Start JarvisHalo first. Only static assets use the loopback server; API requests use fixtures.
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const port=Number(process.env.JARVIS_TEST_PORT || 18471);

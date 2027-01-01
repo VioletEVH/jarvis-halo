@@ -1,4 +1,4 @@
-"""Local Windows telemetry for Jarvis. No external packages or background worker.
+"""Local Windows telemetry for JarvisHalo. No external packages or background worker.
 
 snapshot() is read-only and JSON-ready; unknown measurements are None.
 focus_app(pid) is a separate, explicit action. Never run it while polling.

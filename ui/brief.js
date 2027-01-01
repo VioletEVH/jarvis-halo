@@ -26,11 +26,11 @@
     const body = entry.body?.length ? entry.body : [entry.summary];
     const extra = reading(entry);
     const html = lines => lines.map(p=>'<p>'+text(p)+'</p>').join('');
-    return html(body)+(extra.length?'<h4 class="brief-kicker">星环读记</h4>'+html(extra):'');
+    return html(body)+(extra.length?'<h4 class="brief-kicker">简报读记</h4>'+html(extra):'');
   }
   function transcript(entry){
     const extra=reading(entry);
-    return [entry.title,...entry.body,...(extra.length?['星环读记。',...extra]:[])].join('\n');
+    return [entry.title,...entry.body,...(extra.length?['简报读记。',...extra]:[])].join('\n');
   }
   function markdown(entry) {
     const plain = raw => String(raw || '').trim().replace(/\s+/g,' ')
@@ -43,12 +43,12 @@
     const abstract = plain(entry.summary);
     if (abstract && !body.join(' ').includes(abstract.replace(/…$/,''))) parts.push('> '+abstract);
     const extra=reading(entry);
-    return [...parts,...body,...(extra.length?['## 星环读记',...extra.map(plain)]:[])].join('\n\n')+'\n';
+    return [...parts,...body,...(extra.length?['## 简报读记',...extra.map(plain)]:[])].join('\n\n')+'\n';
   }
   async function saveArticle(entry) {
     const name = Array.from(entry.title.replace(/[<>:"/\\|?*\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim())
       .slice(0,56).join('').replace(/[ .]+$/,'');
-    const day = /^\d{4}-\d\d-\d\d$/.test(entry.date) ? entry.date : 'Jarvis';
+    const day = /^\d{4}-\d\d-\d\d$/.test(entry.date) ? entry.date : 'JarvisHalo';
     const suggestedName = day+' '+(name || 'AI 简报')+'.md';
     const data = markdown(entry);
     return Shelf.saveMarkdown(suggestedName,data);
@@ -75,7 +75,7 @@
     download(rows){
       if(rows.length===1)return saveArticle(rows[0]);
       const day=new Date().toLocaleDateString('sv-SE');
-      return Shelf.saveMarkdown(day+' Jarvis Briefs ('+rows.length+').md',
+      return Shelf.saveMarkdown(day+' JarvisHalo Briefs ('+rows.length+').md',
         rows.map(markdown).join('\n---\n\n'));
     }
   });

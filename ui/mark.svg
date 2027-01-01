@@ -1,7 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
- <g transform="rotate(35 24 24)" stroke-width="1.65">
- <ellipse cx="24" cy="24" rx="12" ry="22" stroke="#c6f9ff"/>
- <ellipse cx="24" cy="24" rx="6" ry="22" stroke="#f6f7ff" transform="rotate(-78 24 24)"/>
- <path d="M24 2A12 22 0 0 1 24 46" stroke="#8faeff"/>
- </g><circle cx="24" cy="24" r="3.4" fill="#65f5dc"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="JarvisHalo">
+  <defs>
+    <linearGradient id="ink" x2=".6" y2="1">
+      <stop stop-color="#15181d"/><stop offset="1" stop-color="#050609"/>
+    </linearGradient>
+    <linearGradient id="frost" x1="0" y1=".9" x2=".9" y2="0">
+      <stop stop-color="#7e99ff"/><stop offset=".55" stop-color="#b1f7fc"/><stop offset="1" stop-color="#5af6d9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="31" fill="url(#ink)" stroke="#30343b" stroke-width="2"/>
+  <path d="M83 42L75 78C71 96 63 104 46 104C35 104 25 98 22 88L35 86C37 90 42 92 48 92C56 92 60 87 62 77L70 42Z" fill="#f8faff"/>
+  <path d="M55 38C25 54 8 74 20 81C35 89 87 63 106 42C120 26 111 19 93 25C109 23 109 29 99 39C79 58 42 76 26 76C17 76 25 57 55 38Z" fill="url(#frost)"/>
+  <circle cx="80" cy="27" r="7.4" fill="#68f5de"/>
 </svg>

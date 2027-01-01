@@ -15,11 +15,21 @@ def home():
     return Path(os.environ["JARVIS_ZIPVOICE_DIR"])
 
 
+def _multi_files():
+    base = home() / "sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
+    files = {key: base / (key + ".int8.onnx") for key in
+             ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")}
+    files.update(tts_json=base / "tts.json", unicode_indexer=base / "unicode_indexer.bin",
+                 voice_style=base / "voice.bin")
+    return files
+
+
 def catalog():
     names = sorted(p.stem for p in (home() / "profiles").glob("*.wav")
                    if re.fullmatch(r"[\w-]{1,32}", p.stem) and p.with_suffix(".txt").is_file())
     return dict(available=bool(names), origin="本机", model="ZipVoice", voices=names,
-                local=True, offline=True, endpoint=_endpoint)
+                local=True, offline=True, endpoint=_endpoint,
+                supportsMulti=all(path.is_file() for path in _multi_files().values()))
 
 
 def _load():
@@ -57,12 +67,8 @@ def spoken(text):
 
 def _load_multi():
     import sherpa_onnx as s
-    base = home() / "sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
-    assets = {key: str(base / (key + ".int8.onnx")) for key in
-              ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")}
-    voice = s.OfflineTtsSupertonicModelConfig(
-        **assets, tts_json=str(base / "tts.json"),
-        unicode_indexer=str(base / "unicode_indexer.bin"), voice_style=str(base / "voice.bin"))
+    assets = {key: str(path) for key, path in _multi_files().items()}
+    voice = s.OfflineTtsSupertonicModelConfig(**assets)
     model = s.OfflineTtsModelConfig(supertonic=voice, num_threads=3, provider="cpu")
     config = s.OfflineTtsConfig(model=model)
     if not config.validate():
@@ -103,9 +109,12 @@ def prepare(text, lang):
 
 def render(name, text, rate, lang="zh"):
     global _engine, _engine_kind
-    if len(text) > 100 or name not in catalog()['voices'] or lang not in ("zh","en","ja","ko"):
+    profile = catalog()
+    if len(text) > 100 or name not in profile['voices'] or lang not in ("zh","en","ja","ko"):
         raise ValueError("请刷新本地音色，或缩短这段文字。")
     lang = language(text, lang)
+    if lang in ("ja", "ko") and not profile["supportsMulti"]:
+        raise ValueError("未安装日语或韩语模型。请选用本机音色，或改用中文、英文。")
     text = prepare(text, lang)
     if not _lock.acquire(timeout=25):
         raise ValueError("上一段语音仍在合成，请稍后再试。")

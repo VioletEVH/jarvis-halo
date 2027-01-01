@@ -44,14 +44,15 @@ window.Narrator = (() => {
     const kind=/natural|neural|自然|神经/i.test(v.name)?'自然音':'普通话';
     return labels[token]+' · '+kind+'  '+token;
   }
+  const unavailableLanguage=()=>catalog?.offline&&catalog.supportsMulti===false&&['ja','ko'].includes(I18n.speech);
   function choices(){
-    if(source==='service')return (catalog?.voices||[]).map(id=>({id,name:id}));
+    if(source==='service')return unavailableLanguage()?[]:(catalog?.voices||[]).map(id=>({id,name:id}));
     return Voice.choices(source).filter(Voice.matchesLanguage).map(v=>({id:v.voiceURI||v.name,name:describe(v),lang:v.lang}));
   }
   function selection(){
     const items=choices(), a=active();
     const service=source==='service';
-    if(service&&catalog?.offline&&!draft)draft=Stage.name();
+    if(service&&catalog?.offline&&!draft&&items.some(v=>v.id===Stage.name()))draft=Stage.name();
     const match=items.find(v=>v.id===draft);
     const missing=service&&!!draft&&!match&&items.length>0;
     const available=match||(!missing&&items[0]);
@@ -69,6 +70,7 @@ window.Narrator = (() => {
     return `${esc(catalog.origin)} · ${esc(catalog.model)}<br>试听只发送示例。启用后，朗读内容会发给这项服务。试听和朗读可能产生费用。`;
   }
   function empty(){
+    if(source==='service'&&unavailableLanguage())return '当前离线模型仅支持中文和英语。请切换播报语言，或选择支持当前语言的本机音色。';
     if(source==='service'&&catalog?.offline)return '请先导入参考音频和原文，再刷新音色。';
     if(source==='service')return catalog?.error||(!catalog?'正在检查配置…':'尚未配置自选服务。可按使用说明连接兼容的语音服务。');
     if(source==='online')return '浏览器没有提供在线音色。'+(/Edg\//.test(navigator.userAgent)?'可检查网络或稍后刷新。':'可用「用 Edge 打开.cmd」查看是否有自然音。两种浏览器各自保存聊天和设置。');
@@ -121,7 +123,7 @@ window.Narrator = (() => {
   }
   async function discover(){
     const request=++generation;
-    const value=await post('/api/narrator',{}).catch(()=>({error:'请先启动新版星环服务。'}));
+    const value=await post('/api/narrator',{}).catch(()=>({error:'请先启动新版 JarvisHalo 服务。'}));
     if(request!==generation)return;
     catalog=value;
     names.service=value?.offline?'离线克隆':'自选服务';

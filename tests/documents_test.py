@@ -84,7 +84,7 @@ class Documents(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "启用 PDF.cmd"):
                 text("pdf", pdf(b"Test"))
             return
-        self.assertEqual(text("pdf", pdf(b"Jarvis test 05")), "Jarvis test 05")
+        self.assertEqual(text("pdf", pdf(b"JarvisHalo test")), "JarvisHalo test")
         with self.assertRaisesRegex(ValueError, "截图"):
             text("pdf", pdf(b""))
 

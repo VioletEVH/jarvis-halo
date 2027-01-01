@@ -473,7 +473,7 @@ function other(){
  case 'report':return report(contact);
  case 'answer':return latest()?`<div class="response-signature">${Stage.label(latest().assistant)}<time>${time(latest().at)}</time></div><h3>${esc(latest().q)}</h3>${output(latest(),'turnText')}${latest().warning?`<p class="muted">${esc(latest().warning)}</p>`:''}`:'暂无回答';
  case 'tree':return Station.tree(`<div class="row"><span class="muted">记录保存在此浏览器中</span>${btn('new','新对话','plus')}</div>${sessions.map(sessionRow).join('')||'<p>发送第一条消息后，可以在这里继续对话。</p>'}`);
- case 'clear':return `<p>删除「${esc(snip(sessions.find(s=>s.id===arg)?.turns[0]?.q||'草稿'))}」的星环记录？客户端原生记录不受影响。</p><div class="actions">${btn('back','取消')}${btn('delete','删除会话','trash',arg,'primary')}</div>`;
+ case 'clear':return `<p>删除「${esc(snip(sessions.find(s=>s.id===arg)?.turns[0]?.q||'草稿'))}」的本地记录？客户端原生记录不受影响。</p><div class="actions">${btn('back','取消')}${btn('delete','删除会话','trash',arg,'primary')}</div>`;
  case 'news':return Brief.library();
  case 'story':{
   const a=selectedArticle;if(!a)return '';

@@ -19,7 +19,7 @@ _LARGE = "附件超过 8 MiB，请缩小文件后再添加。"
 _LONG = "正文超过 30000 字，请只保留需要讨论的部分。"
 _INVALID = "文件格式不符、已加密或内容损坏。请另存为未加密的文档后重试。"
 _COMPLEX = "文档过于复杂，请拆成较小的文件后再添加。"
-_NO_PDF = "这份星环尚未启用 PDF。请双击安装目录中的「启用 PDF.cmd」，完成后重新添加文件。"
+_NO_PDF = "JarvisHalo 尚未启用 PDF。请双击安装目录中的「启用 PDF.cmd」，完成后重新添加文件。"
 
 # Official PyPI wheel, BSD-3-Clause; retain the license in the intact archive.
 # https://pypi.org/project/pypdf/7.4.2/#files

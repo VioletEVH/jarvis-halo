@@ -105,7 +105,7 @@
     },
     download(rows){
       const data=rows.map(item=>item.text).join('\n\n---\n\n')+'\n';
-      return Shelf.saveMarkdown(dateKey()+' Jarvis Memory ('+rows.length+').md',data,'jarvis-memory');
+      return Shelf.saveMarkdown(dateKey()+' JarvisHalo Memory ('+rows.length+').md',data,'jarvis-memory');
     }
   });
   function memoryRow(item) {

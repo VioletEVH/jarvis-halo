@@ -4,7 +4,7 @@ const Directory=(()=>{
   'use strict';
   const clients=['codex','claude','dsh'];
   const sections={
-    local:['星环会话','history','此浏览器中的对话与草稿'],
+    local:['本地会话','history','此浏览器中的对话与草稿'],
     sessions:['原生记录','codex','本机索引，仅显示标题或短编号'],
     models:['模型','grid','客户端候选模型，实际可用性取决于账户'],
     skills:['技能','spark','本机技能目录'],
@@ -54,11 +54,11 @@ const Directory=(()=>{
       const response=await req(isDetail?'/api/environment/detail':'/api/environment',body,controller.signal);
       const payload=await response.json().catch(()=>null);
       if(response.status===404||response.status===405||response.status===501){
-        data={error:'旧版服务不支持读取这项内容。双击新版「启动 Jarvis.cmd」可立即打开备用窗口，旧窗口和草稿会保留。要延续原会话，请保存草稿、关闭旧窗口，约 5 分钟后重新启动。'};
+        data={error:'旧版服务不支持读取这项内容。双击新版「启动 JarvisHalo.cmd」可立即打开备用窗口，旧窗口和草稿会保留。要延续原会话，请保存草稿、关闭旧窗口，约 5 分钟后重新启动。'};
       }else if(!response.ok||!payload||typeof payload!=='object'){
         data={error:payload?.error||'未能读取内容，请检查本机服务。'};
       }else if(!payload.error&&isDetail&&!payload.title&&!payload.description&&!payload.sections&&!payload.facts){
-        data={error:'未收到详情，请确认已启动新版星环 05。'};
+        data={error:'未收到详情，请确认已启动新版 JarvisHalo。'};
       }else data=payload;
     }catch{
       data={error:controller.signal.aborted?'读取超时，请稍后重试。':'无法连接本机服务，请稍后重试。'};

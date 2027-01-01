@@ -1,4 +1,4 @@
-// Start Star 05 first; override the local port with JARVIS_TEST_PORT.
+// Start JarvisHalo first; override the local port with JARVIS_TEST_PORT.
 // Only static UI assets reach the server. All API fixtures are synthetic.
 const {chromium} = require('playwright-core');
 const assert = require('node:assert/strict');

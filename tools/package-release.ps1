@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $tag = 'v' + $Version.TrimStart('v')
 if (!$Ref) { $Ref = "refs/tags/$tag" }
-$name = "Jarvis-Halo-$tag-win-source"
+$name = "JarvisHalo-$tag-win-source"
 $dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)
 $zip = Join-Path $dir "$name.zip"
 if ([IO.File]::Exists($zip) -or [IO.File]::Exists("$zip.sha256")) {
@@ -42,19 +42,13 @@ try {
     # No recursive worktree copy. Only the browser runtime, its entry-point assets
     # and documentation belong here; profiles, desktop builds and test data do not.
     $files = @(
-        'README.md', '使用说明.md', '启动 Jarvis.cmd', '用 Edge 打开.cmd', '启用 PDF.cmd',
-        'server.py', 'brain.py', 'communications.py', 'connectors.py', 'desktop.py',
+        'README.md', '使用说明.md', '启动 JarvisHalo.cmd', '离线语音.cmd', '用 Edge 打开.cmd', '启用 PDF.cmd',
+        'tools/voice.py', 'tools/voice_translation.py', 'import_voice.py', 'server.py', 'brain.py', 'communications.py', 'connectors.py', 'desktop.py',
         'documents.py', 'environment.py', 'icons.py', 'live.py', 'narrator.py',
         'pictures.py', 'select_unread.ps1', 'weather.py', 'workspace.py',
         'ui/index.html', 'ui/app.js', 'ui/style.css', 'ui/brief.json'
     )
-    foreach ($module in @('server', 'narrator')) {
-        foreach ($line in (Read-GitText show "${commit}:$module.py")) {
-            if ($line -match '^\s*import (offline_voice|speech_translation)\b') {
-                $files += $Matches[1] + '.py'
-            }
-        }
-    }
+    $files += 'offline_voice.py', 'speech_translation.py'
     $html = (Read-GitText show "${commit}:ui/index.html") -join "`n"
     foreach ($m in [regex]::Matches($html, '(?:src|href)=["''](?:\./)?([\w.-]+\.(?:js|css|svg|png|webp))["'']')) {
         $files += 'ui/' + $m.Groups[1].Value

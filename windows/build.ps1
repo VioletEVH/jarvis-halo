@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $voice = Join-Path (Split-Path (Split-Path $root -Parent) -Parent) 'jarvis-local-voice'
 if(!(Test-Path (Join-Path $voice '.venv\Scripts\python.exe'))){ throw "Missing voice environment" }
-$source = (Get-Content (Join-Path $PSScriptRoot 'Jarvis.cs') -Raw -Encoding utf8).Replace('__PROJECT__',$root).Replace('__VOICE__',$voice)
+$source = (Get-Content (Join-Path $PSScriptRoot 'JarvisHalo.cs') -Raw -Encoding utf8).Replace('__PROJECT__',$root).Replace('__VOICE__',$voice)
 Set-Content -LiteralPath (Join-Path $Sdk 'Main.cs') -Encoding utf8 -Value $source
 $opts=@('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',"/out:$Destination","/win32icon:$PSScriptRoot\halo.ico",'/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Core.dll')
 if ($Check) { $opts+='/define:CHECK' }

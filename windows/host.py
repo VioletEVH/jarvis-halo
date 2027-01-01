@@ -1,4 +1,4 @@
-"""Serve only while the Jarvis window holds the input pipe open."""
+"""Serve only while the JarvisHalo window holds the input pipe open."""
 from pathlib import Path
 import sys
 import threading

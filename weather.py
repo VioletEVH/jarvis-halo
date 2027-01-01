@@ -27,7 +27,7 @@ CONDITIONS = {
 
 def _request(endpoint, **params):
     url = endpoint + "?" + urlencode(params, safe=",")
-    with urlopen(Request(url, headers={"User-Agent": "Jarvis/1.0"}), timeout=4) as response:
+    with urlopen(Request(url, headers={"User-Agent": "JarvisHalo/1.0"}), timeout=4) as response:
         data = json.loads(response.read(64_000))
     if not isinstance(data, dict) or data.get("error"):
         raise ValueError()

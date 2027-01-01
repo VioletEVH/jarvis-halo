@@ -42,9 +42,6 @@ function render(){
  $('#engine').setAttribute('aria-expanded',String(isFleet));
  $('#engine').ariaLabel='切换助手，当前 '+label(id);
  $('#engine').innerHTML=icon('orbit',17)+label(id)+icon(isFleet?'up':'down',13);
- $('.brand strong').textContent=id.toUpperCase();
- document.title=label(id)+' · 星环 05';
- $('#mobile [data-do=home]').textContent=label(id);
  input.placeholder='和'+label(id)+' 说点什么…';
  for(const b of all('#fleet [data-do=choose]')){
   const on=b.dataset.arg===id;

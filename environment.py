@@ -297,7 +297,7 @@ def _model(agent, key):
                     levels.append(effort)
         facts.extend([_fact("推理档位", " · ".join(levels) or "目录未提供"),
                       _fact("目录默认推理", item.get("default_reasoning_level"))])
-        note = "星环使用纯文字问答，发送时指定 low 推理档位。实际可用窗口以当轮客户端报告为准。"
+        note = "JarvisHalo 使用纯文字问答，发送时指定 low 推理档位。实际可用窗口以当轮客户端报告为准。"
     else:
         client = next(entry for entry in connectors.catalog() if entry["id"] == agent)
         if key not in client["models"]:
@@ -313,7 +313,7 @@ def _model(agent, key):
             note = "使用 DeepSeek Harness 的文字模式，按步骤显示正文。客户端可能只返回本轮用量。"
     if default:
         facts.append(_fact("默认选项", "是" if key == default else "否"))
-    sections = [{"title": "在星环中使用", "text": note + " 看板不会让模型调用本机工具。"}]
+    sections = [{"title": "在 JarvisHalo 中使用", "text": note + " 看板不会让模型调用本机工具。"}]
     return _detail(key, source, description, facts, sections)
 
 

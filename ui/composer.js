@@ -77,7 +77,7 @@ const Composer=(()=>{
       const data=(await readURL(file)).split(',')[1];
       const res=await req('/api/document',{name,data},AbortSignal.timeout(25000));
       const body=await res.json().catch(()=>({}));
-      if(!res.ok||!body.text)throw Error(body.error||'文档解析不可用，请用新版启动器打开星环。');
+      if(!res.ok||!body.text)throw Error(body.error||'文档解析不可用，请用新版启动器打开 JarvisHalo。');
       text=body.text;
     }else{
       if(!file.type.startsWith('text/')&&!docs.split(',').some(ext=>name.toLowerCase().endsWith(ext)))
@@ -121,7 +121,7 @@ const Composer=(()=>{
     const agent=Station.entry();
     if(agent.id==='dsh'||agent.images===false||agent.textOnly?.includes(Station.display()))
       return '当前模型仅支持文字。请在左栏切换到支持图片的 Codex 或 Claude Code 模型，附件会保留。';
-    if(agent.images!==true)return '未检测到图片接口。请用新版启动器打开星环，再选择支持图片的模型。';
+    if(agent.images!==true)return '未检测到图片接口。请用新版启动器打开 JarvisHalo，再选择支持图片的模型。';
     return '';
   }
   function closeMenu(focus=false){

@@ -5,6 +5,7 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
   try{
     const p=await browser.newPage({reducedMotion:'reduce'}),errors=[],spoken=[],translated=[];
+    let catalog={voices:['Jarvis','Selena','alternate'],supportsMulti:true};
     p.setDefaultTimeout(6000);
     p.on('pageerror',e=>errors.push(e.message));
     await p.addInitScript(()=>{
@@ -26,7 +27,7 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
         return r.fulfill({json:{lines:[translated.length===1?'Your meeting starts at three.':'未翻译的原句。']}});
       }
       const data={'/api/agents':{items:[{id:'codex',native:true,available:true,models:['test']}]},
-        '/api/narrator':{offline:true,voices:['Jarvis','Selena','alternate'],endpoint:'zipvoice-local-v1'},
+        '/api/narrator':{offline:true,...catalog,endpoint:'zipvoice-local-v1'},
         '/api/profile':{exists:false,profile:{}},'/api/status':{apps:[]},'/api/news':[]};
       return r.fulfill({json:data[path]||{}});
     });
@@ -61,6 +62,7 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
     for(const lang of ['en','ja','ko','zh']){
       await open();await set('ui',lang);await set('speech','auto');await close();
       assert.equal(await p.evaluate(()=>I18n.speech),lang);
+      assert.equal(await p.title(),'JarvisHalo');
       assert.equal(await p.inputValue('#input'),'草稿 · AUDIO');
       assert.match(await p.innerText('#modules'),/AUDIO/);
       await speak();assert.equal(spoken.at(-1).lang,lang);
@@ -69,6 +71,8 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
     const choose=async helper=>{
       await p.click('#engine');
       await p.click('#fleet [data-do=choose][data-arg='+helper+']');
+      assert.equal(await p.title(),'JarvisHalo');
+      assert.equal(await p.textContent('.brand strong'),'JarvisHalo');
     };
     const audio=async()=>{
       await p.click('#voiceInfo');
@@ -96,6 +100,25 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
     await p.click('[data-voice-action=apply]');await close();
     await choose('Jarvis');await speak();
     assert.equal(spoken.at(-1).voice,'Jarvis');
+    // A new local installation can have only one arbitrarily named reference.
+    // A previously saved voice, by contrast, must never silently change.
+    catalog={voices:['MyVoice'],supportsMulti:false};
+    await audio();
+    await p.getByText('已保存的音色暂不可用，请刷新或另选音色。').waitFor();
+    await close();
+    await p.evaluate(()=>localStorage.setItem('jarvis-prefs','{}'));
+    await p.reload();
+    await p.click('#voiceInfo');
+    await p.locator('[data-voice-source=service]').click();
+    await p.waitForSelector('[data-voice-action=apply]');
+    assert.equal(await p.inputValue('#narrator-voice'),'MyVoice');
+    await p.click('[data-voice-action=apply]');await close();await speak();
+    assert.equal(spoken.at(-1).voice,'MyVoice');
+    await p.click('#voiceInfo');await set('speech','ja');
+    await p.locator('.narrator-info').filter({hasText:'仅支持中文和英语'}).waitFor();
+    assert.equal(await p.locator('[data-voice-action=sample]').count(),0);
+    await set('speech','zh');await p.waitForSelector('#narrator-voice');
+    assert.equal(await p.inputValue('#narrator-voice'),'MyVoice');
     assert.deepEqual(errors,[]);
     console.log('PASS: independent speech, per-assistant voice and speed, board toggle, translation, four locales, draft');
   }finally{await browser.close()}

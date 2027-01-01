@@ -85,7 +85,7 @@ window.Comms = (() => {
   function html() {
     return `<div class="comm-detail">
       <div class="comm-list">${rows(true)}</div>
-      <p class="comm-note">切回微信或 QQ 时，若能确认只有一个未读会话，星环会尝试选中它。其他情况请在应用内选择。X 的登录状态请在网页查看。</p>
+      <p class="comm-note">切回微信或 QQ 时，若能确认只有一个未读会话，将尝试选中它。其他情况请在应用内选择。X 的登录状态请在网页查看。</p>
       <details class="comm-others">${others()}</details>
     </div>`;
   }
@@ -112,11 +112,11 @@ window.Comms = (() => {
       const badge=document.querySelector('#link span');
       if (badge) {
         badge.textContent='备用';
-        badge.title='当前端口 '+location.port+'，会话和偏好与原窗口分开。可在 TREE → 星环会话查看恢复方法。';
+        badge.title='当前端口 '+location.port+'，会话和偏好与原窗口分开。可在 TREE → 本地会话查看恢复方法。';
       }
       if (!notified) {
         notified=true;
-        toast('旧窗口已保留。备用窗口的会话和偏好单独保存，返回原窗口的方法见 TREE → 星环会话。');
+        toast('旧窗口已保留。备用窗口的会话和偏好单独保存，返回原窗口的方法见 TREE → 本地会话。');
       }
     }
     update('#appItems', summary);
@@ -133,17 +133,17 @@ window.Comms = (() => {
     try {
       if (!info.communications) {
         const app = visibleClient(channel);
-        if (!app) return toast(connected ? '请启动星环 05 的本机服务。' : '本机服务未连接。');
+        if (!app) return toast(connected ? '请启动 JarvisHalo 的本机服务。' : '本机服务未连接。');
         const result = await post('/api/focus',{pid:app.pid});
         if (!result.ok) toast('请从任务栏切换到该应用。');
         return;
       }
       const result = await post('/api/communication',{channel,target});
-      if (!result.ok && !info.service?.version) toast('当前是旧版服务。请双击新版「启动 Jarvis.cmd」再打开应用，旧窗口会保留。');
+      if (!result.ok && !info.service?.version) toast('当前是旧版服务。请双击新版「启动 JarvisHalo.cmd」再打开应用，旧窗口会保留。');
       else if (result.message) toast(result.message);
       else if (!result.ok) toast('未能打开，请在应用内查看。');
     } catch {
-      toast(connected && !info.service?.version ? '请双击新版「启动 Jarvis.cmd」打开新版窗口。' : '本机服务暂时不可用。');
+      toast(connected && !info.service?.version ? '请双击新版「启动 JarvisHalo.cmd」打开新版窗口。' : '本机服务暂时不可用。');
     } finally {
       pending.delete(channel);
       button?.removeAttribute('aria-busy');

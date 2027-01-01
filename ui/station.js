@@ -45,7 +45,7 @@ const Station=(()=>{
    const result=await post('/api/agents',{});
    if(!result.items?.length)throw Error();
    catalog=result.items;catalogError=''
-  }catch{catalogError='暂时无法读取客户端，请确认星环 05 服务正在运行。'}
+  }catch{catalogError='暂时无法读取客户端，请确认 JarvisHalo 服务正在运行。'}
   modules();if(['engine','tree'].includes(page))refreshPanel()
  }
  async function readProfile(manual=false){
@@ -88,7 +88,7 @@ const Station=(()=>{
    <option value="">默认${c.default?' · '+esc(c.default):''}</option>
    ${c.models.map(k=>`<option value="${esc(k)}" ${model()===k?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
   <div class="station-split">会话与记忆</div>
-  ${toggle('native','保留原生会话',native(),'关闭后使用临时问答，星环仍保留记录。')}
+  ${toggle('native','保留原生会话',native(),'关闭后使用临时问答，本地仍保留记录。')}
   ${toggle('recall','回想其他会话',prefs.recall,'从本机其他问答选取至多三段，随问题发给模型。')}
   ${toggle('autoretry','故障后换新会话重试',prefs.autoretry,'仅在可恢复且还没有正文时尝试一次，可能产生额外用量。')}
   ${line('tree','tree','查看环境树','模型详情、技能正文、插件说明与全局指令')}

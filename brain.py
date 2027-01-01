@@ -58,7 +58,7 @@ def _translate(detail, agent="codex"):
 
 
 _HELLO = {
-    "clientInfo": {"name": "jarvis", "title": "Jarvis", "version": "0.1.0"},
+    "clientInfo": {"name": "jarvis", "title": "JarvisHalo", "version": "0.1.0"},
     "capabilities": {"experimentalApi": True, "explicitGatewayOauth": True},
 }
 _START = {

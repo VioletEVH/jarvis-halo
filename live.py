@@ -1,4 +1,4 @@
-"""Refresh Jarvis reading material from existing Horizon digests or public RSS."""
+"""Refresh JarvisHalo reading material from existing Horizon digests or public RSS."""
 
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date, datetime, timedelta
@@ -210,7 +210,7 @@ def _excerpt(raw, topic):
 
 
 def _rss(source, feed):
-    req = Request(feed, headers={"User-Agent": "Jarvis/1.0 RSS Reader"})
+    req = Request(feed, headers={"User-Agent": "JarvisHalo/1.0 RSS Reader"})
     with urlopen(req, timeout=3) as response:
         raw = response.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES or b"<!DOCTYPE" in raw.upper():

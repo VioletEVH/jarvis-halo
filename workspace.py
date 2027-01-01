@@ -1,4 +1,4 @@
-"""Local-only files for Star 05. No caller supplies a path or a native thread ID."""
+"""Local-only files for JarvisHalo. No caller supplies a path or a native thread ID."""
 from collections import deque
 import hashlib
 import json
@@ -15,7 +15,8 @@ ROOT = Path(os.environ.get("JARVIS_DATA_DIR") or
             Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "JarvisHalo")
 PERSONA = ROOT / "全局人设.md"
 LOCK = threading.RLock()
-MARK = "<!-- 星环 · 自由补充 -->"
+MARK = "<!-- JarvisHalo · 自由补充 -->"
+LEGACY_MARK = "<!-- 星环 · 自由补充 -->"
 FIELDS = {"name": ("姓名", 40), "age": ("年龄", 3), "honorific": ("称谓", 2),
           "hobbies": ("爱好", 160), "experience": ("经历", 3000)}
 AGENTS = ("codex", "claude", "dsh")
@@ -37,7 +38,8 @@ def read_persona():
     if PERSONA.stat().st_size > 131072:
         raise ValueError("人设文件超过 128 KB，请先在编辑器中精简。")
     text = PERSONA.read_text(encoding="utf-8-sig")
-    fields, _, extra = text.partition(MARK)
+    # Read older profiles in place; use the new marker only on the next explicit save.
+    fields, marker, extra = text.partition(MARK if MARK in text else LEGACY_MARK)
     revision = hashlib.sha256(text.encode()).hexdigest()
     data = {}
     for key, (label, limit) in FIELDS.items():
@@ -45,7 +47,7 @@ def read_persona():
         data[key] = match[1].strip()[:limit] if match else ""
     data["honorific"] = "ms" if data["honorific"] == "女士" else "mr"
     return {"exists": True, "revision": revision, "profile": data,
-            "notes": extra.strip() if MARK in text else text.strip()}
+            "notes": extra.strip() if marker else text.strip()}
 
 
 def persona(action, body):
@@ -74,7 +76,7 @@ def persona(action, body):
                 value = "女士" if value == "ms" else "先生"
             if key == "age" and value and not (value.isdecimal() and int(value) <= 150):
                 raise ValueError("年龄应在 0 至 150 之间。")
-            if MARK in value or re.search(r"^## ", value, re.M):
+            if MARK in value or LEGACY_MARK in value or re.search(r"^## ", value, re.M):
                 raise ValueError("自定义 Markdown 标题请写在文件末尾的自由补充区。")
             lines.append("## " + label + "\n" + value.strip())
         lines.extend([MARK, current.get("notes", "")])

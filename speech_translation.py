@@ -86,8 +86,10 @@ def translate(data):
                 import ctranslate2
                 import sentencepiece
                 base = Path(os.environ["JARVIS_ZIPVOICE_DIR"]) / "m2m100"
+                # SentencePiece's native Windows path handling can fail on Unicode
+                # profile names. Let Python open the small tokenizer file instead.
                 _tokenizer = sentencepiece.SentencePieceProcessor(
-                    model_file=str(base / "sentencepiece.bpe.model"))
+                    model_proto=(base / "sentencepiece.bpe.model").read_bytes())
                 _model = ctranslate2.Translator(str(base), device="cpu", compute_type="int8",
                                                 intra_threads=3)
             inputs, plans = [], []

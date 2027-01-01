@@ -12,5 +12,5 @@ if not errorlevel 1 (
     start "" pyw.exe -3 -B "%~dp0server.py"
     exit /b
 )
-echo Jarvis requires Python 3.11+ with pythonw.exe or pyw.exe available.
+echo JarvisHalo requires Python 3.11+ with pythonw.exe or pyw.exe available.
 pause

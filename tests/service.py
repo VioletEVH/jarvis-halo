@@ -270,16 +270,20 @@ class Service(unittest.TestCase):
         self.assertEqual(saved["profile"], fields)
         extra = "## 补充\n保留原文 **甲**。\n\n- 示例"
         markdown = data / "全局人设.md"
-        with markdown.open("a", encoding="utf-8") as fp:
-            fp.write(extra + "\n")
+        # An older profile with user-written notes must survive a read/save round trip.
+        legacy = markdown.read_text(encoding="utf-8").replace(workspace.MARK, workspace.LEGACY_MARK)
+        markdown.write_text(legacy + extra + "\n", encoding="utf-8")
         conflict = profile("save", profile=fields, revision=saved["revision"])
         self.assertIn("更新", conflict["error"])
         self.assertIn("error", profile("clear", revision=saved["revision"]))
         reread = profile("read")
         self.assertEqual(reread["notes"], extra)
+        self.assertEqual(reread["profile"], fields)
+        self.assertIn(workspace.LEGACY_MARK, markdown.read_text(encoding="utf-8"))
         fields.update(hobbies="天文")
         result = profile("save", profile=fields, revision=reread["revision"])
         self.assertEqual((result["notes"], result["profile"]), (extra, fields))
+        self.assertIn(workspace.MARK, markdown.read_text(encoding="utf-8"))
         self.assertIn("error", profile("save", profile={"age": "151"}, revision=result["revision"]))
         self.assertEqual(profile("read"), result)
         self.assertEqual(profile("clear", revision=result["revision"]), original)
