@@ -33,7 +33,7 @@ function resize(){
   R=min(zone.width*(w<=980?.402:.459),zone.height*.697);
   T=min(zone.height*.474,R*.913);
  }
- Silk.canvas.hidden=!zone.width||!zone.height||(scene!=='fleet'&&helper==='Selena');
+ Silk.canvas.hidden=!zone.width||!zone.height;
  if(scene==='fleet'&&zone.width&&zone.height){
   nodes=['.sel i','.jar i'].map(sel=>{
    const b=document.querySelector('#fleet '+sel).getBoundingClientRect();
@@ -44,9 +44,8 @@ function resize(){
  }else if(!Silk.canvas.hidden){
   const radius=min(zone.width*(w<=980?.387:.337),zone.height*.497);
   if(scene==='atlas')Y-=min(44,zone.height*.08);
-  Silk.size(X,Y,radius*(scene==='atlas'?.79:1),radius*(w<=980?.94:.837)*(scene==='atlas'?.79:1),d)
- }else if(scene==='atlas'&&zone.width){
-  Y-=min(44,zone.height*.08)
+  if(helper==='Selena')Silk.size(X,Y,R,T,d);
+  else Silk.size(X,Y,radius*(scene==='atlas'?.79:1),radius*(w<=980?.94:.837)*(scene==='atlas'?.79:1),d)
  }
  dirty=true;wake()
 }
@@ -248,8 +247,9 @@ function pinpoints(colors){
 }
 function draw(ms){
  raf=0;
+ if(document.hidden)return;
  const dt=stamp?min(.1,(ms-stamp)/1000):0;
- if(stamp&&dt<(drag ? .015 : helper==='Selena'&&!scene ? .045 : .031)){wake();return}
+ if(stamp&&dt<(drag ? .015 : .031)){wake();return}
  stamp=ms;
  const still=paused||theme==='mono'||reduce.matches;
  const thinking=state==='thinking',speaking=state==='speaking'||state==='listening';
@@ -276,7 +276,7 @@ function draw(ms){
   const k=scene==='atlas'?.77:1;
   Selena.paint(g,{t,az,tilt,f,energy,theme,R:R*k,T:T*k,variant,mix})
  }else Silk.paint(g,t,az,tilt,f,energy,theme,variant,mix);
- if(!still)wake()
+ if(!still&&!dialog.open)wake()
 }
 cv.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
@@ -299,6 +299,7 @@ cv.addEventListener('keydown',e=>{
  if(e.key==='Home'){az=tilt=0;wake()}
 });
 window.Orb={set(config){
+ const needsFrame=theme!==config.palette||paused!==config.paused||state!==config.state||pose!==config.pose;
  if(theme!==config.palette)dirty=true;
  const changed=scene!==config.scene||helper!==config.helper;
  const switched=helper!==config.helper;
@@ -318,8 +319,12 @@ window.Orb={set(config){
     {duration:from?690:350,easing:'cubic-bezier(.22,.74,.19,1)'})
   }
  }
- wake()
+ if(changed||needsFrame)wake()
 }};
+// The dialog animates independently. Keep the last frame under the glass
+// and wake on state changes, resize or dismissal instead of redrawing it.
+const dialog=document.getElementById('panel');
+dialog.addEventListener('close',()=>{stamp=0;wake()});
 Silk.canvas.addEventListener('redraw',wake);
 const ro=new ResizeObserver(resize);ro.observe(cv);ro.observe(sky);
 reduce.addEventListener('change',wake);document.addEventListener('visibilitychange',wake);resize()

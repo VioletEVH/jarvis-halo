@@ -132,12 +132,124 @@ function pose(variant, i, t, aspect, energy) {
  }
 }
 
+// One strip per filament, one instanced call for all eight folds. The same
+// projected centre and transverse vectors drive the software renderer.
+const samples=188, rows=new Float32Array(8*(samples+1)*4);
+const light=new Float32Array(8*4), hue=new Float32Array(8*3), tint=new Float32Array(8*3);
+function createLayer(gl,build,loc){
+ const vertex=`#version 300 es
+ precision highp float;
+ uniform highp sampler2D paths;
+ uniform vec2 scale;
+ uniform vec4 layers[8]; // brightness, colour stop, offset, phase
+ uniform vec3 hue[8],tint[8];
+ uniform float pixel,clock;
+ uniform bool particles;
+ out vec4 color;
+ out float distanceToLine;
+ flat out float halfWidth;
+ vec4 section(int j,int i){return texelFetch(paths,ivec2(j,i),0);}
+ vec2 at(int j,int i,float q){
+   vec4 p=section(j,i);return p.xy+p.zw*q;
+ }
+ float hash(float v){return fract(sin(v)*13057.37);}
+ void main(){
+   int i=gl_InstanceID/57,n=gl_InstanceID%57;
+   if(particles)i=gl_InstanceID;
+   float off=layers[i].z;
+   vec2 pos;
+   float alpha;
+   vec3 rgb=hue[i];
+   distanceToLine=0.;halfWidth=1.;
+   if(particles){
+     float id=float(gl_VertexID+345*i);
+     float r=hash(id+1.),m=hash(id+23.),z=hash(id+33.);
+     float a=fract(r+clock*.008)*188.;
+     int j=int(a);
+     vec4 p=mix(section(j,i),section(j+1,i),fract(a));
+     pos=p.xy+p.zw*(m*2.-1.)*(1.16+z*z*.6);
+     alpha=(.25+.6*hash(id+104.))*(.63+.34*sin(72.*z+clock))*layers[i].w;
+     float size=(.36+pow(hash(id+65.),2.)*1.13)*pixel;
+     gl_PointSize=max(1.,size);
+     alpha*=min(1.,size*size);
+   }else{
+     int j=gl_VertexID/2;
+     int line=n<47?n:n<53?(n-46)*7:(n%2)*46;
+     float q=float(line)/23.-1.;
+     bool edge=line==0||line==46;
+     float side=gl_VertexID%2==0?-1.:1.;
+     pos=at(j,i,q);
+     vec2 tangent=at(j==188?1:j+1,i,q)-at(j==0?187:j-1,i,q);
+     vec2 normal=vec2(-tangent.y,tangent.x)/max(.001,length(tangent));
+     float width=n<47?(edge?1.04:.83):n<53?10.:n<55?4.:18.;
+     halfWidth=width*pixel*.5;
+     distanceToLine=side*(halfWidth+.5);
+     pos+=normal*distanceToLine/pixel;
+     float u=clamp(.5+(pos.x*scale.x-.19*pos.y*scale.y)*.68,0.,1.);
+     float transition=layers[i].y;
+     float k=min((u-.15)/(transition-.15),(.87-u)/(.87-transition));
+     rgb=mix(rgb,tint[i],clamp(k,0.,1.));
+     float f=float(line);
+     alpha=n<47?(edge?.53:.16+.083*cos(f*.51+off)+.042*sin(f*25.)+.095*q*q*q*q)
+       :n<53?.047:n<55?.104:.027;
+     alpha*=layers[i].x*min(1.,min(.53+u*3.13,.6+(1.-u)*3.08));
+   }
+   color=vec4(rgb*alpha,alpha);
+   gl_Position=vec4(pos*scale,0.,1.);
+ }`;
+ const fragment=`#version 300 es
+ precision highp float;
+ in vec4 color;
+ in float distanceToLine;
+ flat in float halfWidth;
+ out vec4 result;
+ void main(){result=color*clamp(halfWidth+.5-abs(distanceToLine),0.,min(1.,halfWidth*2.));}`;
+ const program=build(vertex,fragment);
+ const texture=gl.createTexture();
+ gl.activeTexture(gl.TEXTURE0);
+ gl.bindTexture(gl.TEXTURE_2D,texture);
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,samples+1,8);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+ return (width,height,t)=>{
+  const param=k=>loc(program,k);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(program);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,samples+1,8,gl.RGBA,gl.FLOAT,rows);
+  gl.uniform1i(param('paths'),0);
+  gl.uniform2f(param('scale'),2/width,-2/height);
+  gl.uniform1f(param('pixel'),gl.canvas.width/width);
+  gl.uniform1f(param('clock'),t);
+  gl.uniform4fv(param('layers[0]'),light);
+  gl.uniform3fv(param('hue[0]'),hue);
+  gl.uniform3fv(param('tint[0]'),tint);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  gl.uniform1i(param('particles'),0);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*(samples+1),8*57);
+  gl.uniform1i(param('particles'),1);
+  gl.drawArraysInstanced(gl.POINTS,0,1280,8);
+  gl.disable(gl.BLEND);
+ };
+}
+function colorTo(buffer,i,color){
+ const value=parseInt(color.slice(1),16);
+ buffer[3*i]=(value>>16)/255;
+ buffer[3*i+1]=((value>>8)&255)/255;
+ buffer[3*i+2]=(value&255)/255;
+}
+
 function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
                    variant='',mix=0,small=false} = {}) {
  if (!(R>0 && T>0)) return;
  const colors = palettes[theme] || palettes.pearl;
  const preview = !!small, compact = R < 235;
- const N = compact ? 124 : 188;
+ const render=!preview&&Silk.selena();
+ const N = render ? samples : compact ? 124 : 188;
+ if(render)light.fill(0);
  const M = preview ? 30 : compact ? 23 : 46;
  const points = new Float64Array((N+1)*4);
  const density = preview ? 215 : compact ? 550 : 1280;
@@ -196,6 +308,11 @@ function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
      project(n+2,dx*a0+dest[3]*amount,dy*a0+dest[4]*amount,dz*a0+dest[5]*amount);
     }
    }
+   if(render){
+    rows.set(points,i*(N+1)*4);
+    light.set([weight*alpha,.48+.12*sin(off+tt),off,alpha],4*i);
+    colorTo(hue,i,tone);colorTo(tint,i,second);
+   }else{
    const grad=g.createLinearGradient(-R,-T*.19,R,T*.19);
    grad.addColorStop(0,tone+'88');grad.addColorStop(.15,tone);
    grad.addColorStop(.48+.12*sin(off+tt),second);
@@ -228,9 +345,11 @@ function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
     const s=(.36+p*p*1.13)*size;
     g.fillRect(x,y,s,s);
    }
+   }
    const p=floor(((.45+.151*i+t*.018)%1)*N)*4;
    flare(g,points[p]+points[p+2],points[p+1]+points[p+3],(i%2===0?2.03:1.05)*size,tone,.95*alpha);
   }
+  if(render)render(parseFloat(Silk.canvas.style.width),parseFloat(Silk.canvas.style.height),t);
   if(variant==='alert' && m>0) {
    // The host controls the notification's envelope with mix. Two refracted
    // arcs run across the rim, then fall away, leaving the body untouched.
@@ -251,5 +370,5 @@ function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
   g.restore();
  }
 }
-window.Selena = {paint};
+window.Selena = {paint,createLayer};
 })();

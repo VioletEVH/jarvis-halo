@@ -105,6 +105,18 @@
 #panel[data-page=tree] .dir-local .single[aria-current=true] span {font-weight:600;color:var(--ink)}
 #panel[data-page=tree] .dir-local .single[aria-current=true]>svg:first-child {color:var(--glint)}
 #panel[data-page=tree] .dir-local [data-do=clear] {color:var(--quiet)}
+#panel[data-page=tree] .dir-local .single {display:grid;grid-template-columns:21px minmax(0,1fr) minmax(0,42%) 16px}
+#directory .conversation-title {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#panel[data-page=tree] .dir-local .conversation-route {text-align:right;color:var(--sub);font:14px var(--units)}
+#panel[data-page=tree] .dir-local .conversation-route small {display:block;overflow-wrap:anywhere;line-height:1.35}
+#panel[data-page=tree] .dir-local [aria-current=true] .conversation-route {color:var(--glint)}
+.dir-local {container-type:inline-size}
+@container (max-width:490px){
+ #panel[data-page=tree] .dir-local .single {grid-template-columns:21px minmax(0,1fr) 16px;row-gap:4px}
+ #panel[data-page=tree] .dir-local .conversation-route {grid-area:2/2;text-align:left;white-space:normal;font-size:12px}
+ #panel[data-page=tree] .dir-local .conversation-route small {display:inline;margin-left:10px}
+ #panel[data-page=tree] .dir-local .single>svg:last-child {grid-area:1/3}
+}
 
 /* Headings, source and facts each have a distinct measure and baseline. */
 .dir-document {margin:15px auto 0;max-width:78ch;color:#dedede;overflow-wrap:anywhere}

@@ -51,34 +51,7 @@
     const day = /^\d{4}-\d\d-\d\d$/.test(entry.date) ? entry.date : 'Jarvis';
     const suggestedName = day+' '+(name || 'AI 简报')+'.md';
     const data = markdown(entry);
-    const toast = window.bridge.toast;
-    if (typeof window.showSaveFilePicker === 'function') {
-      let file;
-      try {
-        file = await window.showSaveFilePicker({id:'jarvis-brief', suggestedName,
-          types:[{description:'Markdown',accept:{'text/markdown':['.md']}}]});
-      } catch (e) {
-        if (e.name === 'AbortError') return;
-        if (!['SecurityError','NotSupportedError'].includes(e.name)) return toast('无法打开另存窗口，请再试一次。');
-      }
-      if (file) {
-        const writer = await file.createWritable();
-        try {
-          await writer.write(data);
-          await writer.close();
-        } catch (error) {
-          await writer.abort().catch(()=>{});
-          throw error;
-        }
-        return toast('已保存到 '+file.name);
-      }
-    }
-    const link = document.createElement('a');
-    link.download = suggestedName;
-    link.href = URL.createObjectURL(new Blob([data],{type:'text/markdown;charset=utf-8'}));
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    toast('已发起 Markdown 下载，保存位置由浏览器设置决定。');
+    return Shelf.saveMarkdown(suggestedName,data);
   }
   function saveButton(entry,compact=false) {
     const button = document.createElement('button');
@@ -87,7 +60,7 @@
     button.title = '另存为 Markdown 文件';
     button.setAttribute('aria-label','另存为 MD');
     if (compact) button.dataset.briefFocus = 'save';
-    button.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>';
+    button.innerHTML = icon('download',17);
     if (!compact) button.append('另存为 MD');
     button.addEventListener('click',async ()=>{
       button.disabled = true;
@@ -96,6 +69,29 @@
       finally { button.disabled = false; }
     });
     return button;
+  }
+  const shelf=Shelf.create({
+    size:7,all:()=>articles,drop:ids=>removeNews(ids),
+    download(rows){
+      if(rows.length===1)return saveArticle(rows[0]);
+      const day=new Date().toLocaleDateString('sv-SE');
+      return Shelf.saveMarkdown(day+' Jarvis Briefs ('+rows.length+').md',
+        rows.map(markdown).join('\n---\n\n'));
+    }
+  });
+  function library(){
+    return shelf.render({
+      summary:articles.length?'共 '+articles.length+' 篇':'暂无简报',
+      extras:btn('refresh',fetching?'刷新中…':'刷新简报','refresh'),
+      cls:'bulletins',
+      row(a,i){
+        const meta='<span>'+text(a.source)+'　'+text(a.date?.replaceAll('-','.'))+'</span>';
+        const body=meta+'<b>'+text(a.title)+'</b><span>'+text(a.summary)+'</span>';
+        const number='<i class="pane-index" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</i>';
+        return '<div class="bulletin">'+(shelf.multi?shelf.picker(a.id,body,'story'):
+          story(a)+number+body+'</button>'+shelf.actions(a.id))+'</div>';
+      }
+    })+'<p class="muted">优先读本机近期 Horizon 日报。没有可用日报时，从公开订阅中筛选 AI 消息，内容为源站摘录。</p>';
   }
   function controls() {
     const label = list ? '切换到正文' : '切换到列表';
@@ -116,8 +112,16 @@
     const before = find('.brief-copy');
     if (before?.clientHeight) positions.set(before.dataset.id,before.scrollTop);
     focus = document.activeElement?.closest('#group-news') ? document.activeElement.dataset.briefFocus || '' : '';
+    if(current&&items.length&&!articles.some(a=>a.id===current)){
+      const index=items.findIndex(a=>a.id===current);
+      current=articles[Math.min(Math.max(index,0),articles.length-1)]?.id||'';
+      save();
+    }
     items = articles;
-    if (!items.length) return '<span class="muted">暂无简报</span>';
+    if (!items.length) {
+      positions.clear();
+      return '<span class="muted">暂无简报</span>';
+    }
     const index = Math.max(0, items.findIndex(a => a.id === current));
     const item = items[index];
     current = item.id;
@@ -191,5 +195,5 @@
     }
   }
   window.addEventListener('pagehide',save);
-  window.Brief = {render, controls, handle, restore, select, saveButton, paragraphs, transcript};
+  window.Brief = {shelf, library, render, controls, handle, restore, select, saveButton, paragraphs, transcript};
 })();

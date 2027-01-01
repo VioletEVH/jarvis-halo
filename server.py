@@ -41,7 +41,7 @@ HOST, PORT = "127.0.0.1", 18471
 UI = Path(__file__).resolve().parent / "ui"
 PREVIOUS = {"classic": "01", "star02": "02", "star03": "03", "star04": "04"}
 VERSION = "star05"
-SERVICE_VERSION = "0.6.0"
+SERVICE_VERSION = "0.7.0" + ("-local-voice" if os.environ.get("JARVIS_ZIPVOICE_DIR") else "")
 ENTRY = f"/{VERSION}/index.html"
 ALTERNATE_PORTS = (18472, 18473, 18474)
 IDLE_SECONDS = 300
@@ -238,6 +238,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(result)
         if self.path == "/api/narrator":
             return self._reply(narrator.catalog())
+        if self.path == "/api/speech-translation":
+            import speech_translation
+            try:
+                return self._reply(speech_translation.translate(data))
+            except ValueError as exc:
+                return self._reply({"error": str(exc)}, 400)
         if self.path in ("/api/narrate", "/api/document"):
             try:
                 if self.path == "/api/document":

@@ -19,6 +19,9 @@ class _ServiceError(ValueError):
 
 
 def _settings():
+    if os.environ.get("JARVIS_ZIPVOICE_DIR"):
+        import offline_voice
+        return None, offline_voice.catalog()
     raw = os.environ.get("JARVIS_TTS_URL", "").strip()
     if not raw:
         return None
@@ -66,6 +69,9 @@ def render(data):
         raise ValueError("这段朗读文字为空或过长。")
     if type(rate) not in (int, float) or not .6 <= rate <= 1.7 or not math.isfinite(rate):
         raise ValueError("请将语速设在 0.6 到 1.7 之间。")
+    if public.get("offline"):
+        import offline_voice
+        return offline_voice.render(data["voice"], text, rate, data.get("lang", "zh"))
     payload = json.dumps({"model": public["model"], "voice": data["voice"], "input": text,
                           "response_format": "mp3", "speed": rate}).encode()
     headers = {"Content-Type": "application/json", "Accept": "audio/mpeg"}

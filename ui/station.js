@@ -14,6 +14,31 @@ const Station=(()=>{
  };
  const native=()=>prefs.native!==false&&!!entry().native;
  const display=()=>model()||entry().default||'默认模型';
+ function snapshot(){
+  return {assistant:Stage.name(),agent:id(),model:model(),modelName:model()||entry().default||''}
+ }
+ function restore(turn){
+  if(!turn)return;
+  if(['Jarvis','Selena'].includes(turn.assistant))prefs.assistant=turn.assistant;
+  let warning='';
+  if(ids.includes(turn.agent)){
+   const agent=turn.agent,client=entry(agent);
+   const original=turn.model||turn.modelName||'';
+   let selected=turn.model||'';
+   if(catalog.length){
+    if(original&&original!==client.default&&!selected)selected=original;
+    if(selected&&!client.models.includes(selected)){
+     selected='';
+     warning='原模型已不可用，已切换到该客户端的默认模型。'
+    }
+    if(!client.available)warning='原客户端不可用，请在左侧选择其他客户端。'
+   }
+   prefs.agent=agent;
+   prefs.models={...prefs.models,[agent]:selected};
+  }
+  savePrefs();
+  return warning
+ }
  const online=()=>entry().available;
  async function load(){
   try{
@@ -96,7 +121,7 @@ const Station=(()=>{
   if(!prefs.shareProfile||!profileDoc?.exists)return;
   return {...profile,honorific:honorific(),notes:profileDoc.notes?.slice(0,1800)}
  }
- return {id,model,entry,display,native,online,load,readProfile,writeProfile,profileTools,sharedProfile,engine,tree,
+ return {id,model,entry,display,snapshot,restore,native,online,load,readProfile,writeProfile,profileTools,sharedProfile,engine,tree,
   openTree:()=>Directory.open(id()),treeCanBack:Directory.canBack,treeBack:Directory.back,
   afterTree:Directory.after,closeTree:Directory.close,treeKeys:Directory.navigate,handle:handleAction};
 })();

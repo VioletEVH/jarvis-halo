@@ -133,6 +133,39 @@
     archive.length=Math.min(archive.length,cap);
     save('board-history',archive);
   }
+  let pulseTimer,readLine;
+  function schedule(){
+    clearInterval(pulseTimer);
+    if(!prefs.boardPulse)return;
+    const minutes=intervalMinutes();
+    pulseTimer=setInterval(()=>{
+      if(document.hidden||!zoneVisible()||$panel.open||Stage.active()||task||Voice.state!=='idle'
+        ||input.value||attach||Composer.busy()||replay||!full.hidden||Date.now()-lastTouch<3000)return;
+      pulse();
+    },minutes*60000);
+  }
+  const zoneVisible=()=>root.getClientRects().length>0&&!document.body.classList.contains('solo');
+  const intervalMinutes=()=>Number.isInteger(prefs.boardMinutes)&&prefs.boardMinutes>=1&&prefs.boardMinutes<=1440?prefs.boardMinutes:5;
+  function pulse(){
+    const now=new Date();
+    let next=make('notes',now);
+    if(next.text===home().text)next=make('notes',now);
+    replay=null;
+    current=next;
+    trail=[current];cursor=0;
+    record(now);
+    paint(1);
+    if(prefs.sound)readLine(false);
+  }
+  function pulseSettings(){
+    return `<div class="pulse-head"><h3>看板短句</h3>
+      <input type="checkbox" aria-label="定时切换看板短句" data-pref="boardPulse" ${prefs.boardPulse?'checked':''}></div>
+      <div class="row pulse-options">
+        <label>每 <input type="number" id="board-minutes" data-pref="boardMinutes" min="1" max="1440" step="1"
+          aria-label="短句间隔（分钟）" required value="${intervalMinutes()}"> 分钟</label>
+        ${btn('board:pulse','现在来一句','spark')}
+      </div><p class="muted">从本地随想中选一句，不开新对话。开启语音播报后会读出来。窗口隐藏或忙碌时跳过。</p>`;
+  }
   function init(){
     if(root)return;
     root=$('#board');
@@ -146,7 +179,8 @@
     smile.setAttribute('aria-label',smile.title);
     root.setAttribute('role','group');
     root.setAttribute('aria-label','看板语言');
-    label.setAttribute('role','status');
+    label.setAttribute('role','button');
+    label.tabIndex=0;
     label.setAttribute('aria-atomic','true');
     const words=document.createElement('div');
     words.className='board-words';
@@ -183,20 +217,29 @@
         label.setAttribute('role','button');
         label.setAttribute('aria-controls',full.id);
         label.setAttribute('aria-expanded',String(!full.hidden));
-        label.title='展开全文';
+        label.title=root.hasAttribute('data-reading')?I18n.t('停止朗读'):I18n.t('朗读')+' · '+I18n.t('展开全文');
       }else{
         full.hidden=true;
-        label.setAttribute('role','status');
-        for(const k of ['tabindex','aria-expanded','aria-controls'])label.removeAttribute(k);
-        label.title=label.dataset.description||'';
+        for(const k of ['aria-expanded','aria-controls'])label.removeAttribute(k);
+        label.title=I18n.t(root.hasAttribute('data-reading')?'停止朗读':'朗读');
       }
     }
-    function toggle(){
-      if(!label.hasAttribute('tabindex'))return;
-      if(!full.hidden)return collapse();
-      full.textContent=label.textContent;full.hidden=false;full.scrollTop=0;
-      label.setAttribute('aria-expanded','true');
+    function toggle(expand=true){
+      if(root.hasAttribute('data-reading')){Voice.stop();collapse();return}
+      if(mask||task||Voice.state!=='idle')return;
+      if(expand&&label.hasAttribute('aria-controls')){
+        full.textContent=label.textContent;full.hidden=false;full.scrollTop=0;
+        label.setAttribute('aria-expanded','true');
+      }
+      root.toggleAttribute('data-reading',true);
+      Stage.speech('voice');
+      const item=home();
+      const spoken=item.story?label.textContent:I18n.board(item.text,I18n.speech);
+      if(!Voice.speak(spoken,{...Narrator.options(),pretranslated:!item.story}))root.removeAttribute('data-reading');
+      fit();
     }
+    readLine=toggle;
+    schedule();
     new ResizeObserver(fit).observe(label);
     label.addEventListener('click',toggle);
     label.addEventListener('keydown',e=>{
@@ -226,12 +269,13 @@
   }
   function paint(direction=0){
     const item=home();
-    const text=mask||item.text;
+    const text=mask?I18n.t(mask):item.story?item.text:I18n.board(item.text);
     const key=[text,item.kind,item.label,item.story,replay?.at,mask,order.join()].join('|');
     if(key===lastPaint)return;
     lastPaint=key;
     root.dataset.kind=mask?'busy':item.kind;
     label.textContent=text;
+    label.setAttribute('aria-disabled',String(!!mask));
     label.dataset.description=mask?'':kinds[item.kind][0]+(item.label?' · '+item.label:'');
     const i=order.indexOf(item.kind);
     meter.innerHTML=order.map((kind,j)=>'<i'+(i===j?' class="on"':'')+'></i>').join('');
@@ -247,7 +291,9 @@
   }
   function refresh(now=new Date(),transientText=''){
     if(!root)return;
-    mask=transientText;
+    if(Voice.state!=='speaking'&&root.hasAttribute('data-reading')){root.removeAttribute('data-reading');lastPaint=''}
+    mask=root.hasAttribute('data-reading')?'':transientText;
+    if(!mask&&current&&root.hasAttribute('data-reading'))return;
     if(mask&&current){paint();return}
     const moment=day(now)+'/'+now.getHours()+'/'+honorific();
     if(!current){
@@ -322,7 +368,7 @@
     const now=new Date(),today=day(now);
     now.setDate(now.getDate()-1);
     const when=date===today?'今天':date===day(now)?'昨天':'';
-    const weekday='周'+'日一二三四五六'[new Date(rows[0].at).getDay()];
+    const weekday=new Date(rows[0].at).toLocaleDateString(I18n.tag,{weekday:'short'});
     return `<h3 class="journal-day">
       <time datetime="${date}">${date.slice(5).replace('-','/')}</time>
       <i class="journal-point" aria-hidden="true"></i>
@@ -359,7 +405,7 @@
           <time datetime="${new Date(row.at).toISOString()}">${time(row.at)}</time>
           <i class="journal-point" aria-hidden="true"></i>
           <span class="journal-body"><small>${kinds[row.kind][0]}${row.label?`<em>${esc(row.label)}</em>`:''}</small>
-          <span>${esc(row.text)}</span></span>${icon('arrow',16)}
+          <span data-original>${esc(row.story?row.text:I18n.board(row.text))}</span></span>${icon('arrow',16)}
         </button>`).join('')}</div>`).join('')}</div>`;
   }
   function html(){
@@ -384,8 +430,11 @@
   }
 
   function handle(action,value,button){
+    if(root.hasAttribute('data-reading'))Voice.stop();
     if(mask||task||Voice.state!=='idle')return toast('等本轮回答或语音结束后再看吧。');
     switch(action){
+      case 'board:pulse':
+        closePanel();tab('home');pulse();schedule();break;
       case 'board:prev':return move(-1);
       case 'board:next':return move(1);
       case 'board:history':return panel('board');
@@ -428,5 +477,15 @@
         $('#inside .journal-nav button')?.focus();break;
     }
   }
-  window.Board={init,refresh,html,handle};
+  function forget(ids){
+    const removed=row=>row?.kind==='news'&&ids.has(row.story);
+    articleBag=[];
+    archive=archive.filter(row=>!removed(row));
+    save('board-history',archive);
+    if(removed(replay))replay=null;
+    trail=trail.map(row=>removed(row)?null:row);
+    if(removed(current))current=trail[cursor]=make('news',new Date());
+    paint();
+  }
+  window.Board={forget,init,refresh,html,handle,pulseSettings,schedule,intervalMinutes};
 })();

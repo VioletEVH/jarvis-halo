@@ -52,7 +52,7 @@ class Startup(unittest.TestCase):
                 current, url = server._select_server(port, allow_alternate=True)
                 with serve(current), patch.object(server, "ALTERNATE_PORTS", (current.server_port,)):
                     self.assertTrue(url.endswith("/star05/index.html"))
-                    self.assertEqual(server._probe_ui(current.server_port), ("star05", "0.6.0"))
+                    self.assertEqual(server._probe_ui(current.server_port), ("star05", "0.7.0"))
                     self.assertEqual(server._select_server(port, allow_alternate=True), (None, url))
                     self.assertEqual(server._probe_ui(port), ("star05", None))
                     with patch.object(desktop, "snapshot", return_value={"apps": []}), \

@@ -9,6 +9,7 @@
     tomorrow.setDate(tomorrow.getDate()+1);
     if (value === dateKey()) return '今天';
     if (value === dateKey(tomorrow)) return '明天';
+    if(I18n.lang!=='zh')return d.toLocaleDateString(I18n.tag,{year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric',month:'short',day:'numeric'});
     return (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + ' 年 ') +
       (d.getMonth()+1) + ' 月 ' + d.getDate() + ' 日';
   };
@@ -59,7 +60,7 @@
 
   function calendar() {
     const section = (title, rows) => rows.length ? `<div class="desk-group"><div class="muted">${title} · ${rows.length}</div>${rows.map(t =>
-      `<div class="row setting desk-item"><button type="button" class="desk-task" data-do="desk:done" data-arg="${esc(t.id)}" aria-pressed="${t.done}" title="${t.done ? '取消完成' : '标为完成'}">${icon(t.done ? 'check' : 'circle',18)}<span><small class="muted">${labelDate(t.date)}　${esc(t.time || '全天')}</small>${esc(t.text)}</span></button>${remove('task',t.id)}</div>`
+      `<div class="row setting desk-item"><button type="button" class="desk-task" data-do="desk:done" data-arg="${esc(t.id)}" aria-pressed="${t.done}" title="${t.done ? '取消完成' : '标为完成'}">${icon(t.done ? 'check' : 'circle',18)}<span><small class="muted">${labelDate(t.date)}　${esc(t.time || '全天')}</small><span translate="no">${esc(t.text)}</span></span></button>${remove('task',t.id)}</div>`
     ).join('')}</div>` : '';
     const pending = tasks.filter(t => !t.done);
     return `<div class="stack desk">
@@ -94,7 +95,21 @@
   function counter(name,text) {
     return '<span class="muted desk-count" id="desk-'+name+'-count">'+text.length+' / '+noteLimit+'</span>';
   }
+  const shelf=Shelf.create({
+    size:5,all:()=>memories,
+    drop(ids){
+      if(!save(memories.filter(item=>!ids.has(item.id))))return false;
+      for(const id of ids)expanded.delete(id);
+      modules();
+      return true;
+    },
+    download(rows){
+      const data=rows.map(item=>item.text).join('\n\n---\n\n')+'\n';
+      return Shelf.saveMarkdown(dateKey()+' Jarvis Memory ('+rows.length+').md',data,'jarvis-memory');
+    }
+  });
   function memoryRow(item) {
+    if(shelf.multi)return shelf.picker(item.id,'<span class="desk-copy">'+esc(excerpt(item.text))+'</span>','desk-pick');
     const uid = esc(item.id), attr = 'data-arg="'+uid+'"';
     if (editing === item.id) {
       return '<div class="setting desk-note">'+editor('edit',draft.edit)+
@@ -108,15 +123,18 @@
       '<div id="note-'+uid+'" class="desk-copy"'+(open?' tabindex="0" role="region" aria-label="记忆全文"':'')+'>'+
       esc(open?item.text:sample)+'</div>'+fold+
       '<div class="row"><label class="muted"><input type="checkbox" data-desk-share="'+uid+'" '+on(item.share)+'>带入对话</label>'+
-      button('edit-note','编辑','plain',attr)+remove('note',item.id)+'</div></div>';
+      (editing?'':button('edit-note','编辑','plain',attr)+shelf.actions(item.id))+'</div></div>';
   }
   function memory() {
     const text = input('note','');
-    return '<div class="stack desk">'+
+    const list=shelf.render({
+      summary:memories.length+' 条记忆 · '+memories.filter(m=>m.share).length+' 条带入对话',
+      cls:'shelf-notes',editing,row:memoryRow
+    });
+    const compose=shelf.multi||editing?'':'<div class="stack desk-compose"'+(shelf.asking?' inert':'')+'>'+
       '<div class="muted">保存在本机。勾选「带入对话」后，每次发送消息都会附上这条记忆的全文。</div>'+
-      editor('note',text)+'<div class="row">'+counter('note',text)+button('add-note','保存记忆','primary')+'</div>'+
-      '<div class="muted desk-total">'+memories.length+' 条记忆 · '+memories.filter(m=>m.share).length+' 条带入对话</div>'+
-      memories.map(memoryRow).join('')+'</div>';
+      editor('note',text)+'<div class="row">'+counter('note',text)+button('add-note','保存记忆','primary')+'</div></div>';
+    return '<div class="stack desk">'+compose+list+'</div>';
   }
   function forecast() {
     const w = weather;
@@ -152,7 +170,7 @@
     let content = '';
     if (page === 'calendar') {
       const rows = today(), pending = rows.filter(t => !t.done);
-      content = pending.slice(0,2).map(t => `<span class="desk-line"><time>${esc(t.time || '全天')}</time><span>${esc(t.text)}</span></span>`).join('') ||
+      content = pending.slice(0,2).map(t => `<span class="desk-line"><time>${esc(t.time || '全天')}</time><span translate="no">${esc(t.text)}</span></span>`).join('') ||
         `<span class="row muted">${rows.length ? '今天的安排已完成' : '今天还没有安排'}${icon('plus',16)}</span>`;
       if (pending.length > 2) content += '<span class="muted">还有 ' + (pending.length-2) + ' 项</span>';
     } else if (page === 'weather') {
@@ -226,6 +244,7 @@
         delete draft.edit;
       } else {
         if (!save([{id:id(), text, share:false},...memories])) return;
+        shelf.reset(true);
         delete draft.note;
       }
       redraw();
@@ -234,10 +253,6 @@
     } else if (action === 'desk:cancel-edit') {
       editing = '';
       delete draft.edit;
-      return redraw();
-    } else if (action === 'desk:remove-note') {
-      if (!save(memories.filter(m=>m.id !== arg))) return;
-      expanded.delete(arg);
       return redraw();
     }
     else if (action === 'desk:query') return query();
@@ -331,5 +346,5 @@
       redraw();
     });
   }
-  window.Desk = {html, handle, summary, getMemory, getTasks, tick, attach, memoryCount:()=>memories.length};
+  window.Desk = {shelf, html, handle, summary, getMemory, getTasks, tick, attach, memoryCount:()=>memories.length};
 })();

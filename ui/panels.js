@@ -231,20 +231,6 @@
       Station.writeProfile(next);
     };
   }
-  function news(root) {
-    const rows = root.querySelectorAll('.story');
-    const total = root.querySelector('.row .muted');
-    if (total) total.textContent = rows.length ? '共 '+rows.length+' 篇' : '暂无简报';
-    const index = node('div','bulletins');
-    root.querySelector('.row').after(index);
-    rows.forEach((row,i) => {
-      const num = node('i','pane-index',number(i+1));
-      num.setAttribute('aria-hidden','true');
-      row.prepend(num);
-      row.append(glyph('open',16));
-      index.append(row);
-    });
-  }
   function story(root) {
     const article = root.querySelector('article');
     if (!article || typeof selectedArticle === 'undefined' || !selectedArticle) return;
@@ -418,7 +404,7 @@
     root.querySelector('h3').after(arc);
   }
 
-  const decorate = {settings,profile:editProfile,news,story,report,tree,hardware,audio,weather,calendar,initiative};
+  const decorate = {settings,profile:editProfile,story,report,tree,hardware,audio,weather,calendar,initiative};
   function enhance(page,root) {
     const title = document.getElementById('panelTitle');
     if (title) mountHead(page,title);

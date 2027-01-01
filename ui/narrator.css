@@ -1,6 +1,8 @@
 /* Keep the voice, audition and permission in one sightline. */
 #panel[data-page=audio] #inside .soundprint {height:72px;margin:0 0 6px}
 #narrator-bank {margin:0 0 7px}
+.narrator-owner {display:flex;align-items:baseline;gap:6px 15px;flex-wrap:wrap;margin:10px 0 3px;color:var(--sub);font-size:12px}
+.narrator-owner b {color:var(--glint);font:15px var(--units);letter-spacing:.075em}
 #narrator-bank button {min-height:37px;color:var(--sub);padding:0 9px;gap:7px}
 #narrator-bank button:hover,#narrator-bank [aria-pressed=true] {color:var(--ink)}
 .narrator-tabs,.narrator-actions,.narrator-select {
@@ -36,3 +38,12 @@
   #panel[data-page=audio] #inside .soundprint {display:none}
   .narrator-sample {font-size:16px}
 }
+
+.language-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px;padding-block:8px}
+.language-settings label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;gap:4px;color:var(--sub)}
+.language-settings select{border:none;background:transparent;color:var(--mint);padding:6px 0;cursor:pointer;font-size:14px;max-width:100%}
+.language-settings small{grid-column:1/-1;color:var(--sub);font-size:12px}
+.language-settings option{background:#161616;color:var(--ink)}
+:lang(en) .quick button{white-space:nowrap}
+:root:not(:lang(zh)) .mod-detail{font-size:11px}
+@media(max-width:480px){.language-settings{grid-template-columns:1fr}}

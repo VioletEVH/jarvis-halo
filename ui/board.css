@@ -1,5 +1,6 @@
 /* Fixed stage: the controls float over the canvas, never participate in its sizing. */
 .middle {
+  container-type:inline-size;
   --dock-gap:clamp(10px,2dvh,24px);
   --action-h:clamp(37px,5.1dvh,48px);
   --line-h:36px;
@@ -15,17 +16,19 @@
 #board {
   display:flex;align-items:center;gap:clamp(8px,1.2vw,24px);
   height:var(--line-h);margin-bottom:var(--action-h);position:relative;
-  padding-left:clamp(0px,calc(50% - 193px),150px);text-shadow:0 1px 6px #000;
+  width:94cqw;left:calc(50% - 47cqw - .5px);
+  padding-left:max(0px,calc(47cqw - 193px));text-shadow:0 1px 6px #000;
 }
 #board .board-words {
   display:flex;align-items:center;gap:6px;flex:0 1 auto;
-  min-width:min(14em,calc(100% - 152px));line-height:1.55;letter-spacing:.025em;
+  min-width:0;line-height:1.55;letter-spacing:.025em;
   font-size:clamp(16px,1.12vw,20px);
 }
 #board .hello {display:flex;flex:none;margin:0;min-width:33px;min-height:34px}
 #board .hello svg {width:28px}
 #board #greet {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#board #greet[tabindex] {cursor:pointer}
+#board #greet {cursor:pointer;display:block;text-align:left;line-height:1.6}
+#board #greet:is(:hover,:focus-visible),#board[data-reading] #greet {color:var(--mint);background:none}
 #board .board-full {
   position:absolute;bottom:calc(100% + 6px);left:0;right:0;z-index:3;
   background:#0c0c0cf5;box-shadow:0 12px 46px #0008;padding:14px 20px;
@@ -35,9 +38,11 @@
 #board .board-controls {display:flex;align-items:center;flex:none;color:#b1b1b1;filter:drop-shadow(0 1px 5px #000)}
 #board .board-controls button {width:31px;height:33px;border-radius:50%}
 #board .board-controls button:is(:hover,:focus-visible):not(:disabled) {background:#ffffff0d;color:var(--mint)}
+#board .board-controls {margin-left:auto}
+#board [data-do="board:history"], .spacefoot #pause {width:32px;padding-inline:0}
 #board [data-do="board:history"] {margin-left:8px}
 #board [data-do="board:next"] svg {transform:rotate(180deg)}
-#board [data-do="board:history"] svg {width:18px;height:18px}
+#board [data-do="board:history"] svg {width:16px;height:16px}
 #board-meter {display:flex;align-items:center;justify-content:center;gap:4px;height:29px}
 #board-meter i {width:1.5px;height:4px;border-radius:2px;background:#888}
 #board-meter .on {height:12px;background:var(--mint)}

@@ -141,7 +141,8 @@ const batch=[
     await desk('edit-note');
     await fit('#panel,#inside,.desk-note,.desk-note .row');
     await desk('cancel-edit');
-    await desk('remove-note');
+    await act('shelf:remove');
+    await act('shelf:confirm');
     assert.equal(await full(),'');
     assert.equal(await el('.desk-note').count(),0);
     console.log('Reading, Markdown export and local memory checks passed.');

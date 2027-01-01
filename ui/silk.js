@@ -4,7 +4,7 @@
 'use strict';
 const {sin,cos,min,max,PI}=Math,TAU=2*PI;
 const canvas=document.getElementById('silk');
-const N=272, C=18;
+const N=224, C=14;
 // roll, latitude, bend, phase, half-width, twist, radius, colour, light
 const arcs=[
  [-.05, .97, .12, .75, .090, .65, .954,0,.64],
@@ -344,7 +344,13 @@ void main(){
  outColor=vec4(c,max(c.r,max(c.g,c.b)))*vignette;
 }`;
 function makeGPU(gl){
- const loc=(prog,name)=>gl.getUniformLocation(prog,name);
+ const uniforms=new Map();
+ function loc(prog,name){
+  if(!uniforms.has(prog))uniforms.set(prog,new Map());
+  const table=uniforms.get(prog);
+  if(!table.has(name))table.set(name,gl.getUniformLocation(prog,name));
+  return table.get(name)
+ }
  function build(vert,frag){
   const p=gl.createProgram();
   for(const [code,type] of [[vert,gl.VERTEX_SHADER],[frag,gl.FRAGMENT_SHADER]]){
@@ -435,7 +441,15 @@ function makeGPU(gl){
   ['source','fine','haze','wide'].forEach((n,i)=>tex(finish,n,layers[[0,2,4,5][i]].tex,i));
   gl.drawArrays(gl.TRIANGLES,0,3);
  }
- return {resize,paint}
+ let filaments;
+ function selena(){
+  if(filaments===undefined){
+   try{filaments=Selena.createLayer(gl,build,loc)}
+   catch(e){console.warn(e.message);filaments=null}
+  }
+  return filaments
+ }
+ return {resize,paint,selena}
 }
 // A software path uses the same projected ribbons if WebGL is unavailable.
 function fallback(g,hues){
@@ -483,7 +497,7 @@ function size(x,y,rx,ry,d){
  scaleX=rx;scaleY=ry;
  const w=rx*2.82,h=ry*2.82;
  Object.assign(canvas.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
- const ratio=min(d,1740/w);
+ const ratio=min(d,1300/w);
  const W=Math.round(w*ratio),H=Math.round(h*ratio);
  if(canvas.width!==W||canvas.height!==H){
   canvas.width=W;canvas.height=H;
@@ -496,5 +510,5 @@ function paint(g,t,az,tilt,focus,pulse,theme,variant='',mix=0){
  if(renderer)renderer.paint(t,hues,focus,pulse);
  else fallback(g,hues)
 }
-window.Silk={paint,size,canvas};
+window.Silk={paint,size,canvas,selena:(...args)=>renderer?.selena(...args)};
 })();

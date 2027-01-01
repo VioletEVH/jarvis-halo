@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
 const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
 (async()=>{
-  const browser=await chromium.launch({channel:'chrome',headless:true});
+  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
   try{
     const p=await browser.newPage(),calls=[],errors=[];
     p.setDefaultTimeout(5000);
@@ -27,7 +27,7 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
     const next=()=>p.click('[data-do="board:next"]');
     const box=sel=>p.locator(sel).first().boundingBox();
     const measure=async()=>[await box('#sky'),await box('#board .hello'),await box('#composer')];
-    const title='很长的模拟标题用来验证控件右移和完整阅读。'.repeat(7);
+    const title='很长的模拟标题用来验证控件固定和完整阅读。'.repeat(7);
     await p.evaluate(title=>{articles=[{id:'one',title,date:'2027-01-01',source:'合成样例',body:['示例']}]},title);
     for(const [width,height] of [[1504,868],[1024,705],[390,740],[320,590],[650,320]]){
       await p.setViewportSize({width,height});
@@ -36,10 +36,13 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
         await next();
         assert.deepEqual(await measure(),initial);
         const c=await box('.board-controls');
-        assert(c.x+c.width<=initial[2].x+initial[2].width+1);
+        assert(Math.abs(c.x-start)<1);
+        if(await p.isVisible('#pause')){
+          const pause=await box('#pause svg'),history=await box('[data-do="board:history"] svg');
+          assert(Math.abs(pause.x+pause.width-history.x-history.width)<1);
+        }
         if(i===2)assert(await p.isVisible('[data-do="board:accept"]'));
         if(i===3){
-          if(width===1504)assert(c.x>start);
           await p.click('#greet');
           assert.equal(await p.innerText('#board-full'),title);
           await p.keyboard.press('Escape');
