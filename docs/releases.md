@@ -4,15 +4,17 @@
 
 日常改动照常提交。等一批功能能一起交付时，用 Git 标签固定代码版本，再用 GitHub Release 提供更新说明和下载附件。**私有仓库的 Release 仅对有仓库读取权限的人可见**，管理发布需要写入权限。参见 [GitHub：关于版本发布](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。
 
-下面用 **`v0.7.0` 作为候选版本示例**。实际操作请替换成未使用的版本号。小修复可递增到 `v0.7.1`，下一批功能可用 `v0.8.0`，想先试用则用 `v0.7.0-rc.1`。
+自 `v0.7.1` 起，源码和轻量包随附 [JarvisHalo 源码共享许可](../LICENSE)：免费使用、修改和分享；禁止未经另行书面授权出售软件、商业打包和收费服务。打包脚本会检查 `LICENSE` 是否存在，缺失时停止。发布说明应链接到对应标签中的许可。旧标签及其附件保留原样，不用修改新版本许可的方式覆盖旧快照。
+
+下面用 **`v0.7.1` 作为版本示例**。实际发布请替换成未使用的版本号。小修复可递增到 `v0.7.2`，下一批功能可用 `v0.8.0`，想先试用则用 `v0.8.0-rc.1`。
 
 ## 下载与升级
 
-1. 在[版本发布页](https://github.com/VioletEVH/jarvis-halo/releases)找到需要的版本。从 **Assets** 下载 `JarvisHalo-v0.7.0-win-source.zip` 和 `JarvisHalo-v0.7.0-win-source.zip.sha256`。GitHub 自动附带的 **Source code** 是完整仓库快照，和维护者准备的轻量包内容不同。
+1. 在[版本发布页](https://github.com/VioletEVH/jarvis-halo/releases)找到需要的版本。从 **Assets** 下载 `JarvisHalo-v0.7.1-win-source.zip` 和 `JarvisHalo-v0.7.1-win-source.zip.sha256`。GitHub 自动附带的 **Source code** 是完整仓库快照，和维护者准备的轻量包内容不同。
 2. 在下载目录打开 PowerShell，核对文件后解压到新目录。保留旧目录，便于必要时切回。
 
    ```powershell
-   $zip = '.\JarvisHalo-v0.7.0-win-source.zip'
+   $zip = '.\JarvisHalo-v0.7.1-win-source.zip'
    $expected = (Get-Content -LiteralPath "$zip.sha256" -First 1).Split(' ')[0]
    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
        throw '校验失败，请重新下载同一版本的两个文件。'
@@ -37,7 +39,7 @@ git diff --cached --check
 
 ```powershell
 git commit -m "JarvisHalo：简报与记忆批量管理"
-$version = 'v0.7.0'
+$version = 'v0.7.1'
 $build = .\tools\package-release.ps1 -Version $version -Ref HEAD -OutputDir ..\releases
 $build | Format-List Commit, Files, Archive, SHA256
 ```

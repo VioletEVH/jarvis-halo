@@ -1,0 +1,88 @@
+JarvisHalo 源码共享许可 1.0
+JarvisHalo Source Sharing License 1.0
+
+Copyright (c) 2026-2027 VioletEVH and respective contributors.
+
+本许可允许免费使用、学习、修改和分享 JarvisHalo，禁止将本软件或其
+衍生版本出售、纳入收费产品，或作为收费服务提供。以下中文条款为准。
+这是自定义的源码可用许可，不是 OSI 批准的开源许可证。
+
+1. 适用范围
+
+“本软件”指权利人以本许可提供的 JarvisHalo 源代码、程序、文档和视觉
+资源。“衍生版本”包括修改、移植、改名、重新打包的版本，以及复制或
+改编了本软件实质部分的其他程序。单纯参考思想、接口或独立实现相同
+功能，不因此成为本软件的衍生版本。
+
+许可仅适用于许可人有权授权的内容。另有许可标识的第三方代码、依赖、
+模型、字体和其他资源依照各自条款；本许可不改变这些条款。用户输入、
+个人数据及模型生成内容不因使用本软件而受本许可约束，其权利另行确定。
+
+2. 授予的权限
+
+在遵守本许可的前提下，任何个人或组织均获得全球范围、免许可费、非独占
+的许可，在相关著作权存续期间使用、运行、复制、研究、修改本软件，并
+免费分发本软件或衍生版本的源代码及可执行版本。
+
+允许个人自用、教学、研究，以及公司或其他组织内部使用，包括辅助有偿
+工作。允许将正常使用产生的独立输出用于商业活动；但不得以“输出”名义
+提供本软件代码、程序或变相出售软件访问权。组织内部部署的授权不等于
+向客户提供软件服务的授权。
+
+3. 禁止出售及收费服务
+
+未经相应权利人另行书面授权，不得：
+
+(a) 出售、出租、付费许可或以其他对价提供本软件或衍生版本的副本、
+    下载权、激活权或使用权；不得仅以“复制费”“打包费”等名义收费。
+(b) 将本软件或其衍生版本作为收费产品、付费订阅、会员权益或其他付费
+    套餐的一部分，不论是否为本软件单独定价。
+(c) 以本软件或衍生版本向第三方提供收费的托管、在线访问、API 或白标
+    服务，或通过付费解锁其功能。为外部客户收费安装、部署或定制本软件
+    及衍生版本，也需另行书面授权。
+(d) 以改名、改变界面、部分改写、拆分组件或由他人代收费用的方式规避
+    上述限制。
+
+不以获得软件、功能、支持或服务为条件的自愿捐赠不属于上述收费。
+本条不禁止雇员为其任职组织的内部使用进行安装、维护或修改。
+
+4. 免费分享的条件
+
+分发本软件或衍生版本时，必须随附完整的本许可，保留适用的著作权和
+第三方声明，并注明原项目地址 https://github.com/VioletEVH/jarvis-halo。
+修改版须清楚标明做过修改，不得冒充官方发行版。
+
+随分发提供的本软件原有部分及其修改部分继续适用本许可，不得重新许可
+为允许第 3 条所禁止行为的条款，也不得剥夺接收人对这些部分依本许可
+享有的权限。独立代码的权利不因此转让。
+
+5. 权利保留及另外授权
+
+本许可未明确授予的权利予以保留。本许可不授予商标权，也不表示项目
+作者为任何衍生版本、产品或服务背书。拟进行第 3 条中的活动，可通过
+仓库联系维护者，向相关权利人取得另行书面授权；未回复不构成授权。
+
+本许可不撤销另行合法取得的授权，也不限制适用法律允许、不需要取得
+许可的行为。其他版本如有不同许可，应按取得该版本时适用的条款处理。
+
+6. 违反条款
+
+持续遵守本许可时，本许可授予的权限不可撤销。违反条款时，违反者在
+本许可下的权限终止，应停止相关复制、分发和服务。重新取得授权需与
+相关权利人协商。已遵守本许可的下游接收人的权限不因上游违约而终止。
+
+7. 无担保和责任限制
+
+本软件按“现状”提供。在适用法律允许的最大范围内，权利人不提供明示
+或默示的担保，包括适销性、特定用途适用性和不侵权担保，亦不对因使用
+或无法使用本软件引起的损害承担责任。本条不排除法律不允许排除的责任。
+
+English summary (the Chinese terms above govern):
+Free use, study, modification and free redistribution are permitted, including
+internal business use. Selling copies or access, paid bundling, paid hosting,
+and paid installation or customization for external customers require separate
+written permission. Retain this license, attribution and third-party notices;
+identify modified versions. Third-party components retain their own licenses.
+Ordinary independent outputs are outside this license. Provided as-is without
+warranties to the extent permitted by law. This is a custom source-available
+license, not an OSI-approved open-source license.

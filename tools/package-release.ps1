@@ -42,7 +42,7 @@ try {
     # No recursive worktree copy. Only the browser runtime, its entry-point assets
     # and documentation belong here; profiles, desktop builds and test data do not.
     $files = @(
-        'README.md', '使用说明.md', '启动 JarvisHalo.cmd', '离线语音.cmd', '用 Edge 打开.cmd', '启用 PDF.cmd',
+        'LICENSE', 'README.md', '使用说明.md', '启动 JarvisHalo.cmd', '离线语音.cmd', '用 Edge 打开.cmd', '启用 PDF.cmd',
         'tools/voice.py', 'tools/voice_translation.py', 'import_voice.py', 'server.py', 'brain.py', 'communications.py', 'connectors.py', 'desktop.py',
         'documents.py', 'environment.py', 'icons.py', 'live.py', 'narrator.py',
         'pictures.py', 'select_unread.ps1', 'weather.py', 'workspace.py',
@@ -59,7 +59,6 @@ try {
             $files += $m.Groups[1].Value
         }
     }
-    if ($regular -ccontains 'LICENSE') { $files += 'LICENSE' }
     $files = @($files | Sort-Object -Unique)
     $missing = @($files | Where-Object { $regular -cnotcontains $_ })
     if ($missing.Count) { throw "Missing regular release files in $Ref : $($missing -join ', ')" }
