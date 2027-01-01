@@ -125,7 +125,7 @@
           <stop offset=".91" stop-color="var(--blue)"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/>
         </linearGradient>
         <linearGradient id="silver"><stop stop-color="var(--cream)" stop-opacity="0"/><stop offset=".58" stop-color="var(--cream)"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".02"/></linearGradient>
-        <radialGradient id="flare"><stop stop-color="white"/><stop offset=".16" stop-color="var(--mint)" stop-opacity=".7"/><stop offset=".44" stop-color="var(--blue)" stop-opacity=".21"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="flare"><stop stop-color="white"/><stop offset=".16" stop-color="var(--glint)" stop-opacity=".8"/><stop offset=".44" stop-color="var(--blue)" stop-opacity=".21"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></radialGradient>
       </defs>
       <g fill="none" class="fibre">${strokes}<path class="spark-line" stroke="var(--cream)" d="${spine}"/></g>${stars}</svg>`;
   }
@@ -139,7 +139,7 @@
     const prev=head.querySelector('.skyprint');
     if(prev?.dataset.motif!==page){
       prev?.remove();
-      if(['tree','board','weather','memory','apps'].includes(page))
+      if(['tree','board','weather','memory'].includes(page))
         head.insertAdjacentHTML('afterbegin',engraving(page));
     }
     if(marks[page]) title.prepend(glyph(marks[page],19));

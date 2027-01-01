@@ -77,7 +77,7 @@
   line-height:1.8;
   text-wrap:pretty;
 }
-.comm-others {border-top:1px solid var(--rule);padding-top:14px}
+.comm-others {padding-top:8px}
 .comm-others summary,.comm-others button {
   cursor:pointer;
   display:flex;

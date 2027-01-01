@@ -112,7 +112,7 @@
   stroke-linecap: round;
 }
 [data-palette=mono] #meter .trace-memory polyline {stroke-dasharray: 5 4}
-#meter .plot-empty {display: grid; place-items: center; border-block: 1px solid var(--rule)}
+#meter .plot-empty {display: grid; place-items: center}
 #meter .meter-list {display: grid; gap: clamp(2px,.54vh,7px)}
 #meter .meter-list > div {
   display: flex;

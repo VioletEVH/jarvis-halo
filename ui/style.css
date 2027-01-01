@@ -40,7 +40,7 @@ main{display:grid;grid-template-columns:clamp(270px,22.5vw,450px) minmax(0,1fr) 
 aside{min-width:0;min-height:0;overflow:auto;scrollbar-width:none;padding:0 var(--pad);margin:var(--gap) 0;display:flex;flex-direction:column;overscroll-behavior:contain}
 .left{border-right:1px solid #303030}.right{border-left:1px solid #303030}
 section{flex:none}
-aside section+section{border-top:1px solid var(--rule);margin-top:var(--gap);padding-top:calc(var(--gap) * .8)}
+aside section+section{margin-top:var(--gap);padding-top:calc(var(--gap) * .8)}
 .hd{min-height:30px;margin:0 0 calc(var(--gap) * .5)}
 .hd button[aria-label]{width:30px;height:30px;color:var(--sub);margin-right:-5px}
 .hd h2{display:flex;align-items:center;gap:10px}.hd h2 button:hover{background:transparent;color:#ccc}
@@ -113,7 +113,7 @@ aside section+section{border-top:1px solid var(--rule);margin-top:var(--gap);pad
 dialog{overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 @keyframes appear{from{opacity:.2;transform:scale(.987) translateY(5px)}}
-.dialoghead{padding:18px 26px;border-bottom:1px solid #333;gap:10px;flex-shrink:0}
+.dialoghead{flex-shrink:0}
 .dialoghead h2{flex:1;font-size:19px}
 .dialoghead button:focus:not(:focus-visible){outline:none}
 #inside{padding:24px 30px 30px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
@@ -123,20 +123,19 @@ dialog[open]{display:flex;flex-direction:column}
 #inside .copytext{white-space:pre-wrap;line-height:1.78;overflow-wrap:anywhere}
 #inside .story{padding:12px 8px}#inside .story b{font-size:16px}
 .stack{display:flex;flex-direction:column;gap:12px}
-.setting{border-bottom:1px solid var(--rule);padding:12px 0}
-.setting:last-child{border-bottom:none}
+.setting{padding:12px 0}
 .setting small{display:block;margin-top:3px}
 .plain,.primary{font-size:14px;min-height:36px;padding:7px 14px;background:#303030;flex:none;gap:7px;border-radius:9px}
 .primary{background:#eee;color:#161616}.primary:not(:disabled):hover{background:#fff;color:#111}
 .plain:not(:disabled):hover{background:#3a3a3a}
-.turn{padding:17px 0;border-top:1px solid var(--rule)}
+.turn{padding:17px 0}
 .turn>summary{cursor:pointer;line-height:1.7}
 .turn .row{margin:10px 0;flex-wrap:wrap}
 .turn p{font-size:14px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .single{width:100%;text-align:left;padding:12px 8px;justify-content:flex-start}
 .single>span{flex:1}.single small{display:block}
-#note{position:fixed;z-index:12;max-width:min(88vw,510px);top:calc(var(--bar) + 16px);left:50%;transform:translateX(-50%);background:#090e13f5;color:var(--ink);padding:11px 20px;font-size:14px;border-left:2px solid var(--mint);box-shadow:0 6px 28px #0008}
+#note{position:fixed;z-index:12;max-width:min(88vw,510px);top:calc(var(--bar) + 16px);left:50%;transform:translateX(-50%);background:#0b0b0bf5;color:var(--ink);padding:11px 20px;font-size:14px;border-left:2px solid var(--mint);box-shadow:0 6px 28px #0008}
 #panel #note{position:sticky;top:auto;bottom:14px;flex:none;left:0;transform:none;align-self:center}
 #mobile{display:none}
 .solo .bar,.solo aside,.solo #mobile{display:none}
@@ -158,7 +157,7 @@ dialog[open]{display:flex;flex-direction:column}
  body:is([data-tab=left],[data-tab=right]):not(.solo) .middle{display:none}
  .middle{height:100%}
  .brand{gap:8px}.brand strong{font-size:18px}.brand img{width:30px}.tools{gap:2px}
- #mobile{display:flex;align-items:center;justify-content:space-around;height:56px;border-top:1px solid var(--rule)}
+ #mobile{display:flex;align-items:center;justify-content:space-around;height:56px}
  #mobile button{color:var(--sub);padding:6px 16px;font-size:14px}#mobile button[aria-current=true]{color:white;background:#292929;font-weight:600}
  #clock small{display:none}#clock b{font-size:17px}
  .story b{font-size:16px}

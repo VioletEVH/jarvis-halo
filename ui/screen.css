@@ -2,8 +2,8 @@
 :root{
  --bar:clamp(40px,5.35dvh,52px);--pad:clamp(14px,1.15vw,25px);
  --gap:clamp(12px,1.85vh,24px);--left:clamp(231px,19.5vw,414px);--right:clamp(263px,21.3vw,465px);
- --gutter:clamp(8px,.85vw,18px);--rule:#e3efff24;--sub:#b2b4b7;--quiet:#999da1;
- --hover:#cbdfff13;--bg:#101010;--panel:#191919;
+ --gutter:clamp(8px,.85vw,18px);--rule:#ffffff21;--sub:#b4b4b4;--quiet:#9a9a9a;
+ --hover:#ffffff10;--bg:#101010;--panel:#191919;
 }
 body{isolation:isolate;background:var(--bg)}
 #field,#core{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
@@ -18,22 +18,22 @@ main{grid-template-columns:var(--left) 1fr var(--right);pointer-events:none}
 .online{gap:6px;font-size:11px;margin-left:6px}
 #clock{position:static;transform:none;gap:13px;border-left:1px solid #ffffff26;padding-left:20px;height:15px}
 #clock b{font:17px var(--units);letter-spacing:.025em;padding-block:0}
-#clock small{font-size:12px;color:#b9bbbf}
+#clock small{font-size:12px;color:#bbb}
 .tools{gap:5px;margin-left:auto}.tools button{height:30px;width:30px}
 .tools button svg,.spacefoot button svg,.hd button svg{width:16px;height:16px}
 #sourcePower{font:13px var(--units);width:auto;gap:5px;margin-right:11px;padding-inline:6px}
 .modebar{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);gap:7px}
 .modebar button{font-size:12px;white-space:nowrap;gap:7px}
 .left,.right{border:0;margin:var(--gutter) 0 var(--gutter) var(--gutter);padding:calc(var(--pad)*.65) var(--pad) var(--pad);
- box-shadow:inset 0 0 0 1px #ffffff0d,0 10px 40px #0001;
+ box-shadow:0 10px 40px #0001;
  border-radius:13px;position:relative;scrollbar-width:thin;scrollbar-color:#ffffff28 transparent;scrollbar-gutter:auto}
 .right{margin:var(--gutter) var(--gutter) var(--gutter) 0}
 aside h2{font-size:clamp(15px,1.05vw,19px);font-weight:550;letter-spacing:.06em}
 aside .hd{min-height:26px;margin-bottom:clamp(4px,.8vh,12px)}
 aside .hd>div{gap:8px}
 aside .hd button[aria-label]{width:26px;height:26px}
-.hd h2:before{content:"";display:inline-block;height:.91em;width:2px;background:#d7dbe1;border-radius:2px}
-.left section+section,.right section+section{margin-top:var(--gap);padding-top:calc(var(--gap)*.91);border-top:1px solid var(--rule)}
+.hd h2:before{content:"";display:inline-block;height:.91em;width:2px;background:#ddd;border-radius:2px}
+.left section+section,.right section+section{margin-top:var(--gap);padding-top:calc(var(--gap)*.91)}
 .logline{font-size:13px;padding:4px 0;gap:10px}
 .logline svg{width:13px;height:13px}
 .logline time{font-family:var(--units)}
@@ -56,7 +56,7 @@ body #sessionStats .session-figures{min-height:46px}
 #feed .brief-reader .story b{text-wrap:balance}
 #feed .brief-reader .story:hover{background-color:transparent}
 #feed .brief-reader .story:hover b{color:#c0deea}
-#feed .brief-reader .brief-meta{color:#bfc6cc}
+#feed .brief-reader .brief-meta{color:#c5c5c5}
 #feed .brief-copy{line-height:1.68}
 #feed .brief-copy.more-below{mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
 #feed .brief-copy.more-above{mask-image:linear-gradient(transparent,#000 17px)}
@@ -65,7 +65,7 @@ body #sessionStats .session-figures{min-height:46px}
 #feed .brief-copy p+p{margin-top:.5em}
 #feed .brief-copy::-webkit-scrollbar{width:3px}
 .spacefoot{bottom:0;left:3%;right:3%}
-.spacefoot button{color:#bec2c7}
+.spacefoot button{color:#c3c3c3}
 .axis{top:16px;left:3.5%}.rightaxis{left:auto;right:3.5%}
 .axis:after,.axis:before{background:#a3b4c1a8}
 .interact{width:min(74%,670px);margin:2px auto clamp(15px,2.2vh,30px)}
