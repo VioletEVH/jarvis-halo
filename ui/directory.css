@@ -1,0 +1,192 @@
+/* A single reading surface. Vertical connections belong to the navigation,
+   not the backdrop. No independent cards or scrolling outer dialog. */
+#panel[data-page=tree] {
+  --sheet-width:1000px;--dir-rule:#e0efff20;--dir-dim:#9da6af;
+  width:min(94vw,1000px);height:min(86dvh,744px);max-height:94dvh;
+}
+#panel[data-page=tree] #inside {padding:0;overflow:hidden;flex:1;min-height:0}
+#directory {
+  display:grid;grid-template-columns:clamp(180px,21vw,215px) minmax(0,1fr);
+  min-height:0;min-width:0;height:100%;line-height:1.55;
+  --rail:clamp(18px,2.3vw,32px);
+}
+#directory button {border-radius:2px}
+#directory button:not(:disabled):hover {background-color:#daeaff0c;color:white}
+#directory :is(button,input):focus-visible {outline:1px solid var(--mint);outline-offset:-1px}
+#directory :is(.dir-nav,#dir-scroll) {
+  overscroll-behavior:contain;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;
+  scrollbar-color:#d8e8fa40 transparent;
+}
+.dir-nav {
+  border-right:1px solid var(--dir-rule);padding:16px 13px 24px 20px;
+  background:linear-gradient(105deg,#a7c9eb05,transparent 78%);
+}
+.dir-nav-label {
+  padding:13px 0 9px 9px;font-size:12px;color:var(--dir-dim);
+  letter-spacing:.14em;display:flex;gap:12px;align-items:center;
+}
+.dir-nav-label:first-child {padding-top:4px}
+.dir-nav-label::after {content:"";height:1px;flex:1;background:var(--dir-rule)}
+.dir-nav button {
+  display:flex;align-items:center;justify-content:flex-start;width:100%;
+  text-align:left;min-height:40px;gap:10px;padding-inline:9px;
+  color:#b8c0c9;font-size:14px;line-height:1.35;
+}
+.dir-nav .dir-client {font:500 16px/1.35 var(--display);letter-spacing:.025em;color:#d6dce2}
+.dir-nav .dir-client svg {color:#929ba8}
+.dir-client small {font:11px "Microsoft YaHei",sans-serif;color:var(--dir-dim);margin-left:auto}
+.dir-nav .dir-client[aria-expanded=true] {color:#fff}
+.dir-nav .dir-client[aria-expanded=true] svg {color:var(--mint)}
+.dir-nav .dir-branches {margin:0 0 8px 15px}
+.dir-nav .dir-branches button {position:relative;min-height:39px;padding:6px 7px 6px 26px}
+.dir-branches button::before {
+  content:"";position:absolute;left:0;top:-50%;width:15px;height:100%;
+  border-left:1px solid #cbdeff36;border-bottom:1px solid #cbdeff36;border-radius:0 0 0 6px;
+}
+.dir-nav button[aria-pressed=true] {
+  color:#f4f9ff;font-weight:550;
+  background:linear-gradient(90deg,transparent,#afd9ff0e 46%,transparent);
+}
+.dir-nav button[aria-pressed=true] svg {color:var(--mint)}
+.dir-branches [aria-pressed=true]::before {border-bottom-color:var(--mint)}
+.dir-main {display:flex;flex-direction:column;padding:0 var(--rail);min-height:0;min-width:0}
+.dir-main>*:not(#dir-scroll) {flex:none}
+.dir-context {display:flex;align-items:center;min-height:56px;gap:12px;padding-top:6px}
+.dir-title {min-width:0;display:flex;align-items:center;gap:10px;margin-right:auto}
+.dir-title span {font:15px var(--display),"Microsoft YaHei";color:#aeb9c4;letter-spacing:.04em}
+.dir-title svg {color:var(--dir-dim)}
+.dir-title span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-attachment {width:100%;min-height:41px;padding:5px 0;gap:12px;text-align:left;justify-content:flex-start;border-bottom:1px solid var(--dir-rule)}
+.dir-attachment svg {color:var(--glint)}
+.dir-attachment svg:last-child {margin-left:auto;color:var(--quiet)}
+.dir-title strong {font-size:17px;font-weight:550;letter-spacing:.05em;white-space:nowrap}
+.dir-pager {display:flex;align-items:center;gap:7px}
+.dir-pager span,.dir-count {font:13px var(--units),"Microsoft YaHei";white-space:nowrap;color:#abb5c1}
+#directory .dir-tool {height:34px;width:34px;flex:none;color:#c7d0da}
+#directory .dir-tool:disabled {opacity:.3}
+#directory .dir-tool:not(:disabled):hover {color:var(--mint)}
+.dir-bar {
+  display:flex;align-items:center;gap:4px;min-height:43px;margin-bottom:8px;
+  border-block:1px solid var(--dir-rule);
+}
+.dir-bar:focus-within {border-bottom-color:color-mix(in srgb,var(--mint) 54%,transparent)}
+.dir-search {display:flex;flex:auto;align-items:center;min-width:0;gap:10px;color:#aeb8c2}
+.dir-search button {min-width:28px;height:30px}
+#panel[data-page=tree] #inside #dir-search {
+  flex:auto;min-width:0;border:0;padding:8px 0;border-radius:0;background:none;
+  font-size:14px;line-height:1.45;color:#eee;outline:0;
+}
+#dir-search::placeholder {color:#929ca7}
+.dir-count {margin:0 6px}
+.dir-note {padding:4px 0 11px;font-size:12px;color:var(--dir-dim)}
+#dir-scroll {margin:0 -12px;padding:0 12px 18px;scroll-padding-block:10px}
+#dir-scroll:focus-visible {outline:0}
+#dir-scroll:focus-visible .dir-document h3 {color:var(--mint)}
+#directory .dir-status {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  min-height:min(26dvh,222px);text-align:center;flex-wrap:wrap;color:#b9c3cc;font-size:14px;
+}
+.dir-status svg {color:var(--dir-dim)}
+.dir-status button {padding:6px 11px;color:var(--mint)}
+.dir-rows {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.dir-rows.titles {grid-template-columns:minmax(0,1fr)}
+.dir-row {
+  display:grid;grid-template-columns:32px minmax(0,1fr) 16px;gap:9px;
+  align-items:center;text-align:left;width:100%;
+  min-height:46px;padding:8px 5px;border-bottom:1px solid #d4e7ff14;
+  font:15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;overflow-wrap:anywhere;
+}
+.dir-rows.titles .dir-row {grid-template-columns:32px minmax(0,1fr)}
+.dir-number {font:13px var(--units);color:#92a1b2}
+.dir-row svg {color:#788694}
+#directory button.dir-row:is(:hover,:focus-visible) :is(.dir-number,svg) {color:var(--mint)}
+#panel[data-page=tree] .dir-local>.row:first-child {justify-content:flex-end;min-height:32px}
+#panel[data-page=tree] .dir-local>.row:first-child>.muted {display:none}
+#panel[data-page=tree] .dir-local .plain {background:transparent;padding-inline:8px;color:var(--mint)}
+#panel[data-page=tree] .dir-local .setting {padding:2px 0;gap:6px}
+#panel[data-page=tree] .dir-local .single {padding:9px 7px;margin-left:-7px;gap:12px}
+#panel[data-page=tree] .dir-local .single small {font-size:12px;margin-top:3px}
+#panel[data-page=tree] .dir-local .single[aria-current=true] span {color:var(--mint)}
+
+/* The reading column is deliberately narrower than the catalogue. */
+.dir-document {margin:10px auto 0;max-width:78ch;color:#e1e4e8;overflow-wrap:anywhere}
+#panel #inside .dir-document h3 {
+  margin:0 0 10px;font:550 clamp(21px,2.2vw,30px)/1.34 "Segoe UI","Microsoft YaHei",sans-serif;
+  color:#f6f7f9;letter-spacing:-.015em;
+}
+.dir-source {font:13px/1.6 var(--units),"Microsoft YaHei";display:flex;gap:8px;align-items:baseline;color:#a9b5c1}
+.dir-source svg {align-self:flex-start;margin-top:3px}
+.dir-summary {margin-top:14px;font-size:16px;line-height:1.8;color:#ecf0f5;text-wrap:pretty}
+.dir-facts {margin:20px 0 0;padding:9px 0;border-block:1px solid var(--dir-rule)}
+.dir-facts>div {display:grid;grid-template-columns:minmax(96px,24%) minmax(0,1fr);gap:15px;padding:5px 0}
+.dir-facts dt {font-size:13px;color:#adb9c6}
+.dir-facts dd {margin:0;font:14px/1.6 var(--units),"Microsoft YaHei";color:#edf2f7;white-space:pre-line}
+.dir-document h4 {font-size:17px;letter-spacing:.05em;font-weight:550;margin:26px 0 10px;display:flex;align-items:center;gap:14px}
+.dir-document h4::after {content:"";height:1px;flex:auto;background:var(--dir-rule)}
+.dir-document h5 {font-size:16px;font-weight:550;margin:18px 0 5px;color:#f3f6f8}
+.dir-text {margin:10px 0;font-size:15px;line-height:1.85}
+.dir-text br {display:none}
+.dir-text br+:is(.dir-line,.dir-bullet) {margin-top:10px}
+.dir-text h5+br+:is(.dir-line,.dir-bullet) {margin-top:0}
+.dir-text h5:first-child {margin-top:6px}
+.dir-line {white-space:pre-wrap}
+.dir-text code {font:14px var(--units);color:var(--cream)}
+.dir-text pre {
+  padding:13px 16px;margin:14px 0 15px;font:14px/1.7 var(--units),"Microsoft YaHei";
+  background:#0003;border-left:1px solid #bccfe472;white-space:pre-wrap;tab-size:2;overflow-wrap:anywhere;
+}
+.dir-document ul {padding:0;margin:10px 0;list-style:none;font:14px/1.65 var(--units),"Microsoft YaHei"}
+.dir-document li,.dir-bullet {position:relative;padding:3px 0 3px 19px}
+.dir-document li::before,.dir-bullet::before {
+  position:absolute;content:"";left:1px;top:1em;width:5px;height:1px;background:#a9bdd6;
+}
+.dir-cut {font-size:13px;color:var(--dir-dim);padding:14px 0}
+.dir-document mark {background:#dae8fc38;color:#fff}
+.dir-document mark.current {background:var(--mint);color:#101111}
+@media(max-width:860px){
+  .dir-rows {grid-template-columns:minmax(0,1fr)}
+  .dir-nav {padding-inline:12px 8px}
+  .dir-client small {display:none}
+}
+@media(max-width:700px){
+  #panel[data-page=tree] {height:91dvh;width:96vw}
+  #directory {display:flex;flex-direction:column;--rail:16px}
+  .dir-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 12px 10px;flex:none;border:0;border-bottom:1px solid var(--dir-rule)}
+  .dir-nav-label,.dir-nav .dir-client svg,.dir-branches button::before {display:none}
+  .dir-nav .dir-client {grid-row:1;font-size:14px;padding:0 3px}
+  .dir-nav .dir-client[aria-expanded=true] {color:var(--mint);font-weight:600}
+  .dir-nav .dir-branches {display:contents}
+  .dir-nav button,.dir-nav .dir-branches button {justify-content:center;padding:0 3px;gap:5px;min-height:34px;font-size:13px}
+  .dir-nav .dir-client {font-size:14px}
+  .dir-nav button[aria-pressed=true] {background:#c3d8ff0d}
+  .dir-nav button svg {width:14px}
+  #directory[data-detail=true] .dir-nav {display:none}
+  .dir-main {flex:1}
+  .dir-context {min-height:46px;gap:3px;padding:0}
+  .dir-title {gap:5px}
+  .dir-title strong {font-size:15px}
+  .dir-title span {font-size:13px}
+  .dir-pager {gap:0}
+  .dir-pager span {font-size:12px}
+  #directory .dir-tool {width:32px}
+  .dir-search {gap:6px}
+  #panel[data-page=tree] #inside #dir-search {font-size:16px}
+  .dir-row {font-size:14px;grid-template-columns:27px minmax(0,1fr) 15px}
+  .dir-facts>div {grid-template-columns:minmax(66px,26%) minmax(0,1fr);gap:10px}
+  .dir-facts dd {font-size:13px}
+  .dir-summary {font-size:15px}
+  .dir-note {font-size:12px;padding-block:0 6px}
+}
+@media(max-width:390px){
+  #directory[data-detail=true] .dir-title :is(span,svg) {display:none}
+  .dir-nav button svg {display:none}
+  .dir-nav button[aria-pressed=true] {color:var(--mint)}
+}
+@media(max-height:530px){
+  #panel[data-page=tree] {height:96dvh}
+  .dir-note {display:none}
+  .dir-nav button,.dir-nav .dir-branches button {min-height:29px}
+  .dir-nav {padding-block:3px}
+  .dir-context {min-height:34px;padding:0}
+  .dir-bar {min-height:36px;margin-bottom:0}
+}

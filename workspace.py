@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import threading
 
+from environment import _base, _safe, _read, inventory
+
 ROOT = Path(os.environ.get("JARVIS_DATA_DIR") or
             Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share") / "JarvisHalo")
 PERSONA = ROOT / "全局人设.md"
@@ -124,33 +126,14 @@ def _recent_titles(agent, root):
 def environment(agent, section):
     if agent not in AGENTS:
         raise ValueError("请选择可用的客户端。")
-    root = Path.home() / ("." + agent)
-    if agent == "codex":
-        root = Path(os.environ.get("CODEX_HOME") or root)
+    root = _base(agent)
     if section == "sessions":
         return {"items": _recent_titles(agent, root)}
     if section == "prompt":
         name = "CLAUDE.md" if agent == "claude" else "AGENTS.md"
-        path = root / name
-        prompt = ""
-        if path.is_file():
-            with path.open(encoding="utf-8-sig", errors="replace") as f:
-                prompt = f.read(50001)
-        return {"file": name, "text": prompt[:50000], "truncated": len(prompt) > 50000}
-    skills = [root / "skills"]
-    if agent == "codex":
-        skills.append(Path.home() / ".agents/skills")
-    names = {f.parent.name for folder in skills for glob in ("*/SKILL.md", ".system/*/SKILL.md")
-             for f in folder.glob(glob)}
-    plugins = root / "plugins"
-    if agent == "codex":
-        installed = {p.name for p in plugins.glob("cache/*/*") if p.is_dir()}
-    elif agent == "claude":
-        installed = {p.stem.rsplit("-", 1)[0] for p in plugins.glob("store/*.json")}
-        installed.update(p.name for p in plugins.glob("cache/*/*") if p.is_dir())
-    else:
-        installed = {p.name for p in plugins.glob("*") if p.is_dir()}
-    return {"skills": sorted(names), "plugins": sorted(installed)}
+        prompt, cut = _read(root / name) if _safe(root, True) else ("", False)
+        return {"file": name, "text": prompt, "truncated": cut}
+    return inventory(agent)
 
 
 def link_file(agent, model, session):

@@ -19,6 +19,7 @@ import webbrowser
 
 import brain
 import communications
+import environment
 import workspace
 import desktop
 import live
@@ -204,7 +205,8 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, RecursionError):
             return self._reply({"error": "请求格式无效。"}, 400)
         self.server.last_seen = time.monotonic()
-        if self.path in ("/api/agents", "/api/environment", "/api/profile", "/api/communication"):
+        if self.path in ("/api/agents", "/api/environment", "/api/environment/detail",
+                         "/api/profile", "/api/communication"):
             try:
                 if self.path == "/api/profile":
                     result = workspace.persona(data.get("action"), data)
@@ -212,6 +214,10 @@ class Handler(BaseHTTPRequestHandler):
                     result = {"items": brain.catalog()}
                 elif self.path == "/api/environment":
                     result = workspace.environment(data.get("agent"), data.get("section"))
+                elif self.path == "/api/environment/detail":
+                    if set(data) != {"agent", "section", "key"}:
+                        raise ValueError()
+                    result = environment.detail(data["agent"], data["section"], data["key"])
                 else:
                     result = communications.open_channel(data.get("channel"), data.get("target"))
             except (UnicodeError, OSError, TypeError, KeyError, RuntimeError):

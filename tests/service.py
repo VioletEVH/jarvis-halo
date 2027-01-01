@@ -44,14 +44,30 @@ def fixture():
     for agent in ("codex", "claude", "dsh"):
         base = home / ("." + agent)
         write(base / ("CLAUDE.md" if agent == "claude" else "AGENTS.md"), agent + " · 指令")
-        write(base / "skills" / ("skill-" + agent) / "SKILL.md", "hidden-body")
+        skill = base / "skills" / ("skill-" + agent)
+        write(skill / "SKILL.md", "---\nname: 示例\ndescription: >\n  多行\n  简介\n---\n"
+              "## 用法\n提取关键词。\nAPI_KEY=hidden-body\nAuthorization: Bearer hidden-body")
+        write(skill / "references/syntax.md", "hidden-body")
         plug = base / "plugins"
         if agent != "dsh":
             plug /= "cache/vendor"
-        write(plug / ("plug-" + agent) / "readme", "hidden-body")
+        package = plug / ("plug-" + agent)
+        if agent != "dsh":
+            package /= "1.2.3"
+        manifest = package / ("package.json" if agent == "dsh" else f".{agent}-plugin/plugin.json")
+        write(manifest, json.dumps({"description": "插件说明", "version": "1.2.3", "scripts": "hidden-body",
+              "author": ({"name": "示例作者", "email": "hidden-body@example.test"} if agent == "codex"
+                         else "示例作者 <hidden-body@example.test>"),
+              "interface": {"capabilities": ["编辑"]}, "mcpServers": {"demo": {"env": "hidden-body"}}}))
+        write(package / "skills/attached/SKILL.md", "来自 " + agent + " 的随附技能\nTOKEN=hidden-body")
+        write(package / "skills/attached/references/guide.md", "hidden-body")
+        write(package / "README.md", "插件使用方法\npassword: hidden-body\nsecret: |\n  hidden-body\n"
+              "-----BEGIN PRIVATE KEY-----\nhidden-body\n-----END PRIVATE KEY-----\n")
     codex = home / ".codex"
     write(codex / "config.toml", 'model = "demo-a"\nmodel_catalog_json = "list.json"\n')
-    write(codex / "list.json", json.dumps({"models": [{"slug": "demo-a"}, {"slug": "demo-b"},
+    write(codex / "list.json", json.dumps({"models": [{"slug": "demo-a", "context_window": 8192,
+          "supported_reasoning_levels": [{"effort": "low"}, {"effort": "high"}],
+          "base_instructions": "hidden-body", "input_modalities": ["image", "text"]}, {"slug": "demo-b"},
           {"slug": "image-model"}, {"slug": "internal", "visibility": "hide"}]}))
     write(codex / "session_index.jsonl", '{"id":"one","thread_name":"旧名"}\n'
           'bad-json\n{"id":"one","thread_name":"新名","body":"hidden-body"}\n')
@@ -137,6 +153,112 @@ class Service(unittest.TestCase):
             self.assertEqual(env("sessions")["items"], [title])
             self.assertEqual(env("skills"), {"skills": ["skill-" + agent], "plugins": ["plug-" + agent]})
         self.assertIn("error", post("environment", dict(agent="unavailable", section="prompt")))
+
+    def test_environment_detail(self):
+        for agent, option in (("codex", "demo-a"), ("claude", "sonnet"), ("dsh", "deepseek-flash")):
+            def detail(section, key):
+                result = post("environment/detail", dict(agent=agent, section=section, key=key))
+                self.assertEqual(result["title"], key)
+                self.assertNotIn(str(home), str(result))
+                self.assertFalse(result["truncated"])
+                return result
+            skill = detail("skills", "skill-" + agent)
+            self.assertEqual(skill["description"], "多行 简介")
+            self.assertIn("提取关键词。", skill["sections"][0]["text"])
+            self.assertEqual(skill["sections"][1]["items"], ["references/syntax.md"])
+            plugin = detail("plugins", "plug-" + agent)
+            self.assertIn({"label": "版本", "value": "1.2.3"}, plugin["facts"])
+            self.assertIn({"label": "作者", "value": "示例作者"}, plugin["facts"])
+            self.assertIn("插件使用方法", str(plugin["sections"]))
+            self.assertIn({"title": "随附技能", "kind": "skills", "items": ["attached"]}, plugin["sections"])
+            skill = post("environment/detail", dict(agent=agent, section="pluginSkill",
+                                                    key="plug-" + agent + "/attached"))
+            self.assertEqual(skill["title"], "attached")
+            self.assertIn("来自 " + agent + " 的随附技能", skill["sections"][0]["text"])
+            self.assertEqual(skill["sections"][1]["items"], ["references/guide.md"])
+            model = detail("models", option)
+            self.assertTrue(model["sections"])
+            if agent == "codex":
+                self.assertIn("8,192 tokens", str(model["facts"]))
+                self.assertIn("low · high", str(model["facts"]))
+                self.assertIn("图像", str(model["facts"]))
+            else:
+                self.assertIn("本机未提供", str(model["facts"]))
+
+    def test_detail_only_serves_indexed_items(self):
+        blocked = [("skills", "../outside"), ("plugins", "test/file"), ("models", "internal"),
+                   ("sessions", "新名"), ("prompt", "AGENTS.md"), ("skills", "uninstalled")]
+        for section, key in blocked:
+            body = dict(agent="codex", section=section, key=key)
+            self.assertIn("error", post("environment/detail", body))
+        body = dict(agent="codex", section="skills", key="skill-codex", path="AGENTS.md")
+        self.assertIn("error", post("environment/detail", body))
+        for key in ("plug-codex", "plug-codex/../attached", "../attached", "plug-dsh/attached",
+                    "plug-codex/attached/SKILL.md", "plug-codex/skill-codex", "plug-codex\\attached"):
+            self.assertIn("error", post("environment/detail", dict(agent="codex", section="pluginSkill", key=key)))
+        folder = home / ".codex/skills"
+        outside = root / "outside/SKILL.md"
+        write(outside, "hidden-body")
+        linked = folder / "test-link/SKILL.md"
+        linked.parent.mkdir()
+        linked.hardlink_to(outside)
+        self.assertIn("error", post("environment/detail", dict(agent="codex", section="skills", key="test-link")))
+        try:
+            (folder / "test-dir").symlink_to(outside.parent, target_is_directory=True)
+        except OSError:
+            return  # Creating a symbolic link on Windows may require developer mode.
+        self.assertIn("error", post("environment/detail", dict(agent="codex", section="skills", key="test-dir")))
+
+    def test_shared_skill_links(self):
+        shared = home / ".agents/skills"
+        client = home / ".claude/skills"
+        write(shared / "common/SKILL.md", "共用的资料")
+        write(shared / "nested/extra/SKILL.md", "hidden-body")
+        write(root / "untrusted/SKILL.md", "hidden-body")
+        write(home / ".claude/plugins/store/usage-rows-queued.json", '{"state":"hidden-body"}')
+
+        def link(src, dest):
+            if os.name == "nt":
+                import _winapi
+                _winapi.CreateJunction(str(src), str(dest))
+            else:
+                dest.symlink_to(src, target_is_directory=True)
+        link(shared / "common", client / "common")
+        link(shared / "nested/extra", client / "nested")
+        link(root / "untrusted", client / "outside")
+        link(root / "untrusted", shared / "chain")
+        link(shared / "chain", client / "indirect")
+        plug = home / ".claude/plugins/cache/vendor/plug-claude/1.2.3/skills"
+        link(shared / "common", plug / "shortcut")
+        self.assertIn("error", post("environment/detail", dict(agent="claude", section="pluginSkill",
+                                                              key="plug-claude/shortcut")))
+        result = post("environment", dict(agent="claude", section="skills"))
+        self.assertEqual(result["skills"], ["common", "skill-claude"])
+        self.assertEqual(result["plugins"], ["plug-claude"])
+        detail = post("environment/detail", dict(agent="claude", section="skills", key="common"))
+        self.assertIn("共享技能", detail["source"])
+        self.assertEqual(detail["sections"][0]["text"], "共用的资料")
+        for key in ("nested", "outside", "indirect"):
+            request = dict(agent="claude", section="skills", key=key)
+            self.assertIn("error", post("environment/detail", request))
+
+    def test_global_prompt_cap_and_redaction(self):
+        alternate = root / "alternate-claude"
+        previous = os.environ["CLAUDE_CONFIG_DIR"]
+        os.environ["CLAUDE_CONFIG_DIR"] = str(alternate)
+        try:
+            path = alternate / "CLAUDE.md"
+            write(path, "自定义指令\nAUTH_TOKEN=hidden-body\n" + "甲" * 51000)
+            result = post("environment", dict(agent="claude", section="prompt"))
+            self.assertTrue(result["truncated"])
+            self.assertTrue(result["text"].startswith("自定义指令"))
+            self.assertLessEqual(len(result["text"]), 50000)
+            path.unlink()
+            write(root / "unlisted.md", "hidden-body")
+            path.hardlink_to(root / "unlisted.md")
+            self.assertEqual(post("environment", dict(agent="claude", section="prompt"))["text"], "")
+        finally:
+            os.environ["CLAUDE_CONFIG_DIR"] = previous
 
     def test_persona_preserves_notes_and_rejects_stale_writes(self):
         def profile(action, **body):

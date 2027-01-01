@@ -35,7 +35,7 @@ const time=(ms)=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMin
 const date=(ms)=>{const d=new Date(ms);return (d.getMonth()+1)+' 月 '+d.getDate()+' 日'};
 const $panel=$('#panel'),inside=$('#inside'),input=$('#input');
 const uid=()=>crypto.randomUUID();
-const titles={answer:'本轮回答',news:'AI 简报',calendar:'今日安排',memory:'本地记忆',weather:'天气',initiative:'主动问候与提醒',settings:'偏好设置',profile:profileText.title,report:'工作汇报',audio:'语音设置',engine:'Agent 与模型',tree:'环境树',board:'看板语言',trace:'参考问答',hardware:'系统状态',modules:'助手模块',apps:'通讯协议',story:'阅读简报',history:'会话记录',clear:'删除会话'};
+const titles={answer:'本轮回答',news:'AI 简报',calendar:'今日安排',memory:'本地记忆',weather:'天气',initiative:'主动问候与提醒',settings:'偏好设置',profile:profileText.title,report:'工作汇报',audio:'语音设置',engine:'Agent 与模型',tree:'环境树',board:'看板语言',trace:'参考问答',hardware:'系统状态',modules:'工作台布局',apps:'通讯协议',story:'阅读简报',history:'会话记录',clear:'删除会话'};
 const btn=(act,label,sym='',arg='',cl='plain')=>`<button type="button" class="${cl}" data-do="${act}" data-arg="${esc(arg)}">${sym?icon(sym,16):''}${esc(label)}</button>`;
 const ib=(act,sym,label,arg='')=>`<button data-do="${act}" title="${esc(label)}" aria-label="${esc(label)}" data-arg="${esc(arg)}">${icon(sym,17)}</button>`;
 const line=(act,sym,title,note='',arg='')=>`<button class="single" data-do="${act}" data-arg="${esc(arg)}">${icon(sym,21)}<span>${esc(title)}<small class="muted">${esc(note)}</small></span>${icon('right',16)}</button>`;
@@ -354,7 +354,7 @@ function routeLabel(r){
   (r.count?' · 带入 '+r.count+' 轮':'')+(r.profile?' · 使用人设':'')
 }
 function report(s){
- return `<div class="row"><span class="muted">${s.turns.length} 轮问答</span><div class="actions">${btn('tree','环境树','tree')}${btn('new','新对话','plus')}</div></div>
+ return `<div class="row report-meta">${s.turns.length?Instruments.sessionStats(s.turns,task):'<span class="muted">当前会话</span>'}<div class="actions">${btn('tree','环境树','tree')}${btn('new','新对话','plus')}</div></div>
  ${s.turns.length?s.turns.slice().reverse().map((r,i)=>`<details class="turn" ${i?'':'open'}><summary><span class="stamp">${time(r.at)}</span>　${esc(r.q)}</summary>
  <div class="row muted"><span>${Stage.label(r.assistant)} · ${esc(routeLabel(r))}${r.file?' · '+esc(r.file):''}</span>${r.end?'用时 '+((r.end-r.at)/1000).toFixed(1)+' 秒':''}</div>
  ${sourceLinks(r)}${r.native&&r.thread?`<div class="thread-code">${esc(r.thread)}${ib('copyThread','copy','复制原生会话编号',r.id)}</div>`:''}${r.warning?`<p class="muted">${esc(r.warning)}</p>`:''}
@@ -377,8 +377,14 @@ function renderPage(){
  <h3>显影 UI</h3><div class="swatches">${Object.entries(palettes).map(([id,title])=>`<button data-do="palette" class="choice" data-palette="${id}" data-arg="${id}" aria-pressed="${prefs.palette===id}"><i></i>${title}</button>`).join('')}</div>
  ${toggle('paused','静止星环',prefs.paused,'仍可拖动转向。选中星环后，按 Home 可回正。')}
  ${toggle('form','收束为星轨',prefs.form,'思考时自动收束，回答结束后回到选定形态。')}
- ${line('modules','grid','工作台布局','选择左侧模块和右侧分区')}${line('initiative','bell','主动问候与提醒','主动聊天、定时简报与日程提醒')}${line('audio','audio','语音设置','音色、语速与播报')}${line('engine','codex','客户端与模型','会话、历史召回与故障恢复')}</div>`;
- case 'modules':return `<h3>助手模块</h3>${moduleList().map(([id,,title,note])=>toggle('module-'+id,title+'　'+note,!prefs.hidden.includes(id))).join('')}<br><h3>展开分区</h3>${['news','apps','calendar','weather'].map(id=>toggle('group-'+id,titles[id],!prefs.fold[id])).join('')}`;
+ ${line('modules','grid','工作台布局','左右分区与模块')}${line('initiative','bell','主动问候与提醒','聊天、简报与日程')}${line('audio','audio','语音设置','音色、语速与播报')}${line('engine','codex','客户端与模型','会话、记忆与重试')}</div>`;
+ case 'modules':{
+  const control=(key,sym,title,show,note='')=>`<label class="layout-line">${icon(sym,18)}<span>${esc(title)}${note?' <small>'+esc(note)+'</small>':''}</span><input type="checkbox" data-pref="${key}" ${show?'checked':''}></label>`;
+  return `<div class="layout-map"><section><h3>左栏 · 显示模块</h3>
+   ${moduleList().map(([id,sym,title,note])=>control('module-'+id,sym,title,!prefs.hidden.includes(id),note)).join('')}</section>
+   <section><h3>右栏 · 展开分区</h3>
+   ${['news','apps','calendar','weather'].map((id,i)=>control('group-'+id,['news','monitor','calendar','cloud'][i],titles[id],!prefs.fold[id])).join('')}</section></div>`
+ }
  case 'audio':return `<div class="stack">
  ${toggle('sound','语音播报',prefs.sound,'回答完成、日程到点或工作中断时播报。')}
  <label class="row setting">音色<select data-pref="voice" style="max-width:77%">${voiceChoices()}</select></label>
@@ -401,7 +407,7 @@ function other(){
  switch(page){
  case 'trace':{const t=getTurn(arg);return t?`<h3>${esc(t.q)}</h3><p class="muted">${date(t.at)} · ${esc(routeLabel(t))}</p><div class="copytext">${esc(t.text)}</div>`:'原记录已删除。'}
  case 'report':return report(contact);
- case 'answer':return latest()?`<h3>${esc(latest().q)}</h3>${output(latest(),'turnText')}${latest().warning?`<p class="muted">${esc(latest().warning)}</p>`:''}`:'暂无回答';
+ case 'answer':return latest()?`<div class="response-signature">${Stage.label(latest().assistant)}<time>${time(latest().at)}</time></div><h3>${esc(latest().q)}</h3>${output(latest(),'turnText')}${latest().warning?`<p class="muted">${esc(latest().warning)}</p>`:''}`:'暂无回答';
  case 'tree':return Station.tree(`<div class="row"><span class="muted">记录保存在此浏览器中</span>${btn('new','新对话','plus')}</div>${sessions.map(s=>`<div class="row setting">${line('switch',s.id===contact.id?'radio':'history',snip(s.turns[0]?.q||drafts.get(s.id)?.text||'未发出的附件'),`${s.turns[0]?date(s.turns[0].at):'本次打开期间的草稿'} · ${s.turns.length} 轮${s.id===contact.id?' · 当前会话':''}`,s.id)}${ib('clear','trash','删除会话',s.id)}</div>`).join('')||'<p>发送第一条消息后，可以在这里继续对话。</p>'}`);
  case 'clear':return `<p>删除「${esc(snip(sessions.find(s=>s.id===arg)?.turns[0]?.q||'草稿'))}」的星环记录？客户端原生记录不受影响。</p><div class="actions">${btn('back','取消')}${btn('delete','删除会话','trash',arg,'primary')}</div>`;
  case 'news':return `<div class="row"><span class="muted">按文章标注的日期阅读</span>${btn('refresh',fetching?'刷新中…':'刷新简报','refresh')}</div>${stories(articles,true)}<p class="muted">刷新时优先读本机近期的 Horizon 日报。没有可用日报时，从爱范儿、IT之家和 Solidot 的公开订阅中筛选 AI 消息。</p>`;
@@ -417,15 +423,16 @@ function refreshPanel(reset=false){
  if(!page)return;
  const old=inside.scrollTop,el=document.activeElement;
  $panel.querySelector('h2').textContent=titles[page];
- $panel.querySelector('[data-do=back]').hidden=!stack.length;
+ $panel.querySelector('[data-do=back]').hidden=!stack.length&&!(page==='tree'&&Station.treeCanBack());
  $panel.dataset.page=page;inside.innerHTML=renderPage()??other();Panels.enhance(page,inside);inside.scrollTop=reset?0:old;
  if(reset)$panel.querySelector('[data-do=close]').focus({preventScroll:true});
- else if(el?.dataset.do)all('#inside button').find(b=>b.dataset.do===el.dataset.do&&b.dataset.arg===el.dataset.arg)?.focus({preventScroll:true})
+ else if(el?.dataset.do)all('#inside button').find(b=>b.dataset.do===el.dataset.do&&b.dataset.arg===el.dataset.arg)?.focus({preventScroll:true});
+ if(page==='tree')Station.afterTree()
 }
 function panel(name,param='',push=true){if(Voice.state==='listening')Voice.stop();
  if(page&&push)stack.push([page,arg,inside.scrollTop]);
  page=name;arg=param;
- if(name==='tree')Station.openTree();
+ if(name==='tree'&&push)Station.openTree();
  if(name==='story'){
   selectedArticle=articles.find(a=>a.id===param);
   if(Brief.select(param))feed()
@@ -433,9 +440,11 @@ function panel(name,param='',push=true){if(Voice.state==='listening')Voice.stop(
  if(!$panel.open)$panel.showModal();refreshPanel(true)
 }
 function closePanel(){
+ if(page==='tree'||stack.some(([name])=>name==='tree'))Station.closeTree();
  page=arg='';stack=[];inside.innerHTML='';if($panel.open)$panel.close();
 }
-$panel.addEventListener('cancel',e=>{e.preventDefault();if(stack.length)$panel.querySelector('[data-do=back]').click();else closePanel()});
+$panel.addEventListener('keydown',e=>{if(page==='tree')Station.treeKeys(e)});
+$panel.addEventListener('cancel',e=>{e.preventDefault();if(!$panel.querySelector('[data-do=back]').hidden)$panel.querySelector('[data-do=back]').click();else closePanel()});
 $panel.addEventListener('click',e=>{
  if(e.target!==$panel)return;const r=$panel.getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePanel()
@@ -480,7 +489,7 @@ async function handle(action,v,b){
   $(`#group-${v} [data-do=fold]`)?.focus({preventScroll:true});break
  }
  case 'dismiss':visibleAnswer=false;feed();break;
- case 'back':{const prev=stack.pop();if(!prev)return closePanel();panel(prev[0],prev[1],false);inside.scrollTop=prev[2];break}
+ case 'back':{if(page==='tree'&&Station.treeBack())return;const prev=stack.pop();if(!prev)return closePanel();panel(prev[0],prev[1],false);inside.scrollTop=prev[2];break}
  case 'close':closePanel();break;
  case 'new':newSession();break;
  case 'solo':enterSolo();break;

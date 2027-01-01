@@ -257,30 +257,87 @@
     input.focus();
     toast('已填入草稿。按 Enter 才会发送。');
   }
-  function html(){
-    const editing=arg==='order',clearing=arg==='clear';
-    const toggle=(mode,title,n)=>'<button type="button" data-do="board:'+mode+'" aria-pressed="'+(editing===(mode==='order'))+'">'+title+(n==null?'':'<span>'+pad(n)+'</span>')+'</button>';
-    const nav='<div class="journal-nav">'+toggle('list','历史',archive.length)+toggle('order','顺序')+'</div>';
-    if(editing){
-      const arrow=(d,i)=>'<button type="button" data-do="board:'+(d<0?'up':'down')+'" data-arg="'+order[i]+'" aria-label="'+(d<0?'上移':'下移')+kinds[order[i]][0]+'" '+(!order[i+d]?'disabled':'')+'>'+icon(d<0?'up':'down',17)+'</button>';
-      return nav+'<div class="journal-intro">启动时从第一条开始。按顺序手动翻页，不会自动切换。</div>'+
-        '<ol class="journal-order">'+order.map((k,i)=>'<li><span>'+pad(i+1)+'</span><div>'+kinds[k][0]+'<small>'+kinds[k][1]+'</small></div>'+arrow(-1,i)+arrow(1,i)+'</li>').join('')+'</ol>'+
-        '<div class="journal-foot">'+btn('board:reset','恢复默认顺序','refresh','','')+'</div>';
-    }
-
-    if(!archive.length)return nav+'<div class="journal-empty">'+icon('history',26)+'还没有看板历史。<small>下一次翻页后，这里会记下那一句。</small></div>';
-    let dateKey='';
+  // Project the day's real timestamps onto a shallow arc, midnight to midnight.
+  function dayArc(rows){
+    const dots=rows.map(row=>{
+      const d=new Date(row.at), p=(d.getHours()*60+d.getMinutes())/1440;
+      const x=(4+p*198).toFixed(2), y=(26-56*p*(1-p)).toFixed(2);
+      return `<circle cx="${x}" cy="${y}" r="1.6"/>`;
+    });
+    const ticks=Array.from({length:25},(_,i)=>{
+      const p=i/24,x=(4+198*p).toFixed(2),y=(29-56*p*(1-p)).toFixed(2);
+      return `M${x} ${y}v${i%6===0?4:1.3}`;
+    });
+    return `<svg class="journal-arc" viewBox="0 0 206 36" aria-hidden="true">
+      <title>从 0 时到 24 时，光点标出当天的 ${rows.length} 条记录</title>
+      <path d="M4 26Q103 -2 202 26" fill="none" stroke="currentColor" stroke-opacity=".62" stroke-width=".8"/>
+      <path d="${ticks.join('')}" stroke="currentColor" fill="none" stroke-width=".8"/>
+      <g>${dots.join('')}</g>
+    </svg>`;
+  }
+  function journalDate(date,rows){
+    const now=new Date(),today=day(now);
+    now.setDate(now.getDate()-1);
+    const when=date===today?'今天':date===day(now)?'昨天':'';
+    const weekday='周'+'日一二三四五六'[new Date(rows[0].at).getDay()];
+    return `<h3 class="journal-day">
+      <time datetime="${date}">${date.slice(5).replace('-','/')}</time>
+      <i class="journal-point" aria-hidden="true"></i>
+      <span>${when||date.slice(0,4)+' 年'}<em>${weekday}</em></span>
+      ${dayArc(rows)}
+    </h3>`;
+  }
+  function journalRows(){
     // Keep display indices stable when a new hour starts while browsing.
     panelRows=archive.slice();
-    const list=panelRows.map((row,i)=>{
-      const ymd=day(row.at);
-      const heading=ymd===dateKey?'':'<h3>'+ymd.replaceAll('-',' . ')+'</h3>';
-      dateKey=ymd;
-      return heading+'<button type="button" data-do="board:show" data-arg="'+i+'" class="journal-line"><time>'+time(row.at)+'</time><span><small>'+kinds[row.kind][0]+(row.label?'　·　'+esc(row.label):'')+'</small>'+esc(row.text)+'</span>'+icon('right',16)+'</button>';
-    }).join('');
+    if(!panelRows.length)return `<div class="journal-empty">
+      <svg viewBox="0 0 240 96" aria-hidden="true" fill="none">
+        <g transform="rotate(-14 120 48)" stroke="currentColor" stroke-width=".8">
+          <ellipse cx="120" cy="48" rx="106" ry="23" opacity=".5"/>
+          <path d="M15 48C10 18 153 10 211 36S132 83 56 63" opacity=".23"/>
+          <path d="M54 66Q87 75 152 70" stroke="var(--journal-ice)"/>
+          <circle cx="152" cy="70" r="2.25" fill="var(--journal-ice)" stroke="none"/>
+        </g>
+        <path d="M119 33Q120 47 132 48Q120 49 119 63Q118 49 106 48Q118 47 119 33Z" fill="var(--journal-ice)"/>
+      </svg>
+      <strong>还没有看板历史</strong>
+      <small>下次翻页时，这里会记下那一句。</small>
+    </div>`;
+    const days=[];
+    panelRows.forEach((row,index)=>{
+      const date=day(row.at);
+      if(days.at(-1)?.date!==date)days.push({date,rows:[],start:index});
+      days.at(-1).rows.push(row);
+    });
+    return `<div class="journal-pages${panelRows.length===1?' journal-single':''}">${days.map(({date,rows,start})=>
+      `<div class="journal-cluster">${journalDate(date,rows)}${rows.map((row,i)=>
+        `<button type="button" data-do="board:show" data-arg="${start+i}" class="journal-line"
+            title="在看板上回看"${replay===row?' aria-current="true"':''}>
+          <time datetime="${new Date(row.at).toISOString()}">${time(row.at)}</time>
+          <i class="journal-point" aria-hidden="true"></i>
+          <span class="journal-body"><small>${kinds[row.kind][0]}${row.label?`<em>${esc(row.label)}</em>`:''}</small>
+          <span>${esc(row.text)}</span></span>${icon('arrow',16)}
+        </button>`).join('')}</div>`).join('')}</div>`;
+  }
+  function html(){
+    const editing=arg==='order',clearing=arg==='clear';
+    const toggle=(mode,title,n)=>`<button type="button" data-do="board:${mode}" aria-pressed="${editing===(mode==='order')}">
+      ${title}<span>${pad(n)}</span></button>`;
+    const nav=`<div class="journal-nav" role="group" aria-label="看板语言视图">
+      ${toggle('list','历史',archive.length)}${toggle('order','顺序',order.length)}</div>`;
+    if(editing){
+      const arrow=(d,i)=>`<button type="button" data-do="board:${d<0?'up':'down'}" data-arg="${order[i]}"
+        aria-label="${d<0?'上移':'下移'}${kinds[order[i]][0]}" ${!order[i+d]?'disabled':''}>${icon('down',17)}</button>`;
+      return nav+`<ol class="journal-order">${order.map((k,i)=>
+        `<li><span class="journal-rank">${pad(i+1)}</span><i class="journal-point" aria-hidden="true"></i>
+          <div class="journal-body"><strong>${kinds[k][0]}</strong><small>${kinds[k][1]}</small></div>
+          ${arrow(-1,i)}${arrow(1,i)}</li>`).join('')}</ol>
+        <div class="journal-foot"><small>下次启动从第一项开始</small>
+          ${btn('board:reset','恢复默认顺序','refresh','','')}</div>`;
+    }
     const tools=clearing?'<span role="alert">清空看板历史？</span>'+btn('board:list','取消','','','')+btn('board:erase','确认清空','','',''):
         '<small>本机保留最近 '+cap+' 条</small>'+btn('board:clear','清空历史','trash','','');
-    return nav+'<div class="journal-foot">'+tools+'</div><div class="journal-pages">'+list+'</div>';
+    return nav+journalRows()+(archive.length?`<div class="journal-foot">${tools}</div>`:'');
   }
 
   function handle(action,value,button){

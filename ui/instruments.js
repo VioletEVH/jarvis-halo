@@ -140,5 +140,5 @@
       stats.innerHTML = sessionStats(turns, task);
   }
 
-  window.Instruments = { moduleRow, render };
+  window.Instruments = { moduleRow, sessionStats, render };
 })();

@@ -49,6 +49,102 @@
       '<stop offset="1" stop-color="'+d+'" stop-opacity=".04"/></linearGradient>'+
       '<g fill="none" stroke="url(#'+id+')" stroke-width=".75">'+strands+'</g></svg>';
   }
+  // A single pass of light, then a still engraving. These curves are
+  // illustrations, separate from the measured CPU and journal plots.
+  function engraving(kind, rate = 1) {
+    const sound = kind === 'sound';
+    let strokes = '', stars = '', seed = 172;
+    const random = () => ((seed = seed*16807 % 2147483647) / 2147483647);
+    function trace(d,alpha,width=.65,ink='ray'){
+      strokes += `<path d="${d}" opacity="${alpha}" stroke-width="${width}" stroke="url(#${ink})"/>`;
+    }
+    function star(x,y,r=1.5) {
+      stars += `<circle cx="${x}" cy="${y}" r="${r*8}" fill="url(#flare)"/><circle cx="${x}" cy="${y}" r="${r}" fill="var(--cream)"/>`;
+    }
+    let spine;
+    if(kind==='tree'){
+      // A bundle of filaments separating from a single node.
+      for(const [x,y,c] of [[302,18,12],[390,49,30],[435,12,-20],[492,37,-13],[555,84,23],[413,96,42],[348,76,12]]){
+        for(let i=-7;i<=7;i++) {
+          let k=i/7, a=c*(1-k*k*.62);
+          const branch=`M-20 ${80+6*k} C78 ${6+6*k} 124 ${75+a} 214 61 C270 ${55-a-k*12} ${x-70} ${y+22*k} ${x} ${y}`;
+          trace(branch, i===0?.82:.17-Math.abs(k)*.1);
+          if(!i&&x===492)spine=branch;
+        }
+        trace(`M${x} ${y} Q${x+108} ${y-22} 670 ${y+c}`,.35,.6);
+        star(x,y,1.1+random());
+      }
+      star(214,61,2.6);
+    }else if(kind==='board'||kind==='weather'){
+      // Light on the limb of a planet. The second arc stays below the sun.
+      const center=kind==='board'?369:273;
+      for(let i=-29;i<=20;i++){
+        const t=i/30;
+        const d=`M-60 ${160+30*t} Q${center-140} ${-10+24*t} 650 ${31-12*t}`;
+        trace(d,!i?.95:.18*(1-Math.sqrt(Math.abs(t))),!i?1.2:.7);
+        trace(`M30 ${36+i*1.4} Q${center-125} ${132-28*t} 635 ${-33+13*t}`,.088,.55,'silver');
+        if(!i)spine=d;
+      }
+      const u=.685, v=1-u;
+      const x=-60*v*v+2*v*u*(center-140)+650*u*u, y=160*v*v-20*v*u+31*u*u;
+      stars+=`<ellipse cx="${x}" cy="${y}" rx="106" ry="30" transform="rotate(-8 ${x} ${y})" fill="url(#flare)"/>`;
+      star(x,y,3.6);
+      stars+=`<path stroke="var(--cream)" opacity=".68" stroke-width=".65" d="M${x} ${y-24}v47"/>`;
+    }else if(sound){
+      // The density of the weave follows the speed control.
+      for(let i=-16;i<=16;i++){
+        const k=i/16;
+        let d='';
+        for(let x=0;x<=600;x+=3){
+          const t=x/600,carrier=(t-.5)*Math.PI*rate*8;
+          const envelope=Math.sin(Math.PI*t)**2;
+          const y=60+envelope*(41*Math.sin(carrier+k*1.4)+14*Math.cos(2*carrier+3*k));
+          d+=(x?'L':'M')+x+' '+y.toFixed(2);
+        }
+        trace(d,!i?1:.34-Math.abs(k)*.24,!i?1.25:.76);
+        if(!i)spine=d;
+      }
+    }else{
+      // A thin wisp, used on the more compact, single-purpose tools.
+      for(let i=-14;i<=14;i++){
+        const t=i/14;
+        const d=`M-5 93 C201 ${35+i*1.6} 202 ${118-10*t} 316 57 S510 ${27-i*2.7} 630 ${74+i*2}`;
+        trace(d,!i?.82:.22-Math.abs(t)*.13);
+        if(!i)spine=d;
+      }
+      star(316,57,1.9)
+    }
+    for(let i=0;i<105;i++){
+      stars+=`<circle fill="var(--cream)" cx="${Math.trunc(random()*600)}" cy="${Math.trunc(random()*120)}" r="${(.2+random()*.72).toFixed(2)}" opacity="${(.2+random()*.62).toFixed(2)}"/>`;
+    }
+    return `<svg class="${sound?'soundprint':'skyprint'}" data-motif="${kind}" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ray">
+          <stop stop-color="var(--blue)" stop-opacity="0"/><stop offset=".28" stop-color="var(--blue)"/>
+          <stop offset=".51" stop-color="var(--cream)"/><stop offset=".66" stop-color="var(--mint)"/>
+          <stop offset=".91" stop-color="var(--blue)"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="silver"><stop stop-color="var(--cream)" stop-opacity="0"/><stop offset=".58" stop-color="var(--cream)"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".02"/></linearGradient>
+        <radialGradient id="flare"><stop stop-color="white"/><stop offset=".16" stop-color="var(--mint)" stop-opacity=".7"/><stop offset=".44" stop-color="var(--blue)" stop-opacity=".21"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g fill="none" class="fibre">${strokes}<path class="spark-line" stroke="var(--cream)" d="${spine}"/></g>${stars}</svg>`;
+  }
+
+  function mountHead(page,title) {
+    const sheet=title.closest('dialog'),head=title.parentNode;
+    const dock=({settings:'right',modules:'left',engine:'left',audio:'left',hardware:'left',
+      memory:'left',weather:'right',calendar:'right',apps:'right',initiative:'right'})[page];
+    if(dock)sheet.dataset.dock=dock;
+    else delete sheet.dataset.dock;
+    const prev=head.querySelector('.skyprint');
+    if(prev?.dataset.motif!==page){
+      prev?.remove();
+      if(['tree','board','weather','memory','apps'].includes(page))
+        head.insertAdjacentHTML('afterbegin',engraving(page));
+    }
+    if(marks[page]) title.prepend(glyph(marks[page],19));
+  }
+
   function settings(root) {
     root.querySelectorAll('.choice').forEach(button => {
       button.querySelector('i').innerHTML = sample(button.dataset.arg);
@@ -139,11 +235,14 @@
     const rows = root.querySelectorAll('.story');
     const total = root.querySelector('.row .muted');
     if (total) total.textContent = rows.length ? '共 '+rows.length+' 篇' : '暂无简报';
+    const index = node('div','bulletins');
+    root.querySelector('.row').after(index);
     rows.forEach((row,i) => {
       const num = node('i','pane-index',number(i+1));
       num.setAttribute('aria-hidden','true');
       row.prepend(num);
       row.append(glyph('open',16));
+      index.append(row);
     });
   }
   function story(root) {
@@ -244,12 +343,16 @@
     const rail = node('span','pane-range');
     range.replaceWith(rail);
     rail.append(range,ticks);
+    root.querySelector('.stack').insertAdjacentHTML('afterbegin',engraving('sound',range.valueAsNumber));
     const position = () => {
       const ratio = (range.valueAsNumber-Number(range.min))/(Number(range.max)-Number(range.min));
       rail.style.setProperty('--rate',100*ratio+'%');
     };
     position();
-    range.addEventListener('input',position);
+    range.addEventListener('input',() => {
+      position();
+      root.querySelector('.soundprint').outerHTML = engraving('sound',range.valueAsNumber);
+    });
   }
   function weather(root) {
     const days = Array.from(root.querySelectorAll('.desk-day'));
@@ -296,10 +399,21 @@
     root.querySelector('.desk').prepend(days);
   }
 
-  const decorate = {settings,profile:editProfile,news,story,report,tree,hardware,audio,weather,calendar};
+  function initiative(root) {
+    const arc=node('div','hours');
+    arc.setAttribute('aria-hidden','true');
+    for(let h=0;h<=24;h++){
+      const tick=node('i',h>=9&&h<22?'day':'');
+      if([0,9,22].includes(h))tick.append(node('span','',number(h)+':00'));
+      arc.append(tick);
+    }
+    root.querySelector('h3').after(arc);
+  }
+
+  const decorate = {settings,profile:editProfile,news,story,report,tree,hardware,audio,weather,calendar,initiative};
   function enhance(page,root) {
     const title = document.getElementById('panelTitle');
-    if (title && marks[page]) title.prepend(glyph(marks[page],19));
+    if (title) mountHead(page,title);
     root.querySelectorAll('input[type="checkbox"]').forEach(box=>box.setAttribute('role','switch'));
     if (Object.hasOwn(decorate,page)) decorate[page](root);
   }

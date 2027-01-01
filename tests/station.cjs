@@ -1,7 +1,9 @@
 // Never forward a model, profile, client, native history, or device request.
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
-const origin='http://127.0.0.1:18471',url=origin+'/star05/index.html';
+const port=Number(process.env.JARVIS_TEST_PORT||18471);
+assert(Number.isInteger(port)&&port>0&&port<=65535,'Invalid JARVIS_TEST_PORT');
+const origin='http://127.0.0.1:'+port,url=origin+'/star05/index.html';
 const ids=['codex','claude','dsh'],agents=[
   ['Codex',['test-gpt-a','test-gpt-b']], ['Claude Code',['sonnet','opus']], ['DSH',['deepseek-flash','deepseek-v4-pro']]
 ].map(([name,models],i)=>({name,models,id:ids[i],default:models[0],available:true,native:true,note:'合成目录'}));

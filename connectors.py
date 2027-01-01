@@ -69,33 +69,34 @@ def _text_model(name):
             and not re.search(r"image|nano-banana|embedding|audio|sora", name, re.I))
 
 
-def _codex_models():
+def codex_models():
+    """Map selectable slugs to their catalog entries; never expose raw entries."""
     root, config, _ = _codex_settings()
     paths = [root / name for name in ("model-router/models.json", "models-merged.json", "models_cache.json")]
     if config.get("model_catalog_json"):
         paths.insert(0, root / config["model_catalog_json"])
     default = config.get("model", "")
-    models = [default] if _text_model(default) else []
+    models = {default: {}} if _text_model(default) else {}
     for path in paths:
         try:
-            if path.stat().st_size > 12_000_000:
+            if not path.resolve().is_relative_to(root.resolve()) or path.stat().st_size > 12_000_000:
                 continue
             entries = json.loads(path.read_bytes())["models"]
             for entry in entries:
                 slug = entry.get("slug")
-                if entry.get("visibility", "list") == "list" and _text_model(slug) and slug not in models:
-                    models.append(slug)
+                if entry.get("visibility", "list") == "list" and _text_model(slug):
+                    models[slug] = entry
             if entries:
                 break
-        except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        except (ValueError, OSError, KeyError, TypeError, AttributeError, RuntimeError):
             continue
     return models, default if default in models else ""
 
 
 def catalog():
-    codex, default = _codex_models()
+    codex, default = codex_models()
     choices = [
-        ("codex", "Codex", codex, default, "原生会话沿用全局指令；临时问答独立运行。"),
+        ("codex", "Codex", list(codex), default, "原生会话沿用全局指令；临时问答独立运行。"),
         ("claude", "Claude Code", ["sonnet", "opus", "haiku", "fable"], "",
          "沿用 Claude Code 登录；可用的模型取决于当前账户。"),
         ("dsh", "DSH", ["deepseek-flash", "deepseek-v4-pro"], "deepseek-flash",
