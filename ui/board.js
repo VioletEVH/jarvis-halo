@@ -155,7 +155,7 @@
     trail=[current];cursor=0;
     record(now);
     paint(1);
-    if(prefs.sound)readLine(false);
+    if(prefs.boardReadAloud)readLine(false);
   }
   function pulseSettings(){
     return `<div class="pulse-head"><h3>看板短句</h3>
@@ -164,7 +164,8 @@
         <label>每 <input type="number" id="board-minutes" data-pref="boardMinutes" min="1" max="1440" step="1"
           aria-label="短句间隔（分钟）" required value="${intervalMinutes()}"> 分钟</label>
         ${btn('board:pulse','现在来一句','spark')}
-      </div><p class="muted">从本地随想中选一句，不开新对话。开启语音播报后会读出来。窗口隐藏或忙碌时跳过。</p>`;
+      </div><p class="muted">从本地随想中选一句，不开新对话。窗口隐藏或忙碌时跳过。</p>
+      ${toggle('boardReadAloud','朗读看板短句',prefs.boardReadAloud,'用当前助手的声音朗读，与回答播报分开设置。')}`;
   }
   function init(){
     if(root)return;

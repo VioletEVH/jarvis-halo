@@ -8,6 +8,15 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
     {id:'claude',name:'Claude Code',available:true,models:['opus','sonnet'],default:'sonnet'}];
   p.setDefaultTimeout(8000);
   p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(()=>{
+    window.spoken=[];
+    Object.defineProperty(window,'speechSynthesis',{value:{
+      getVoices:()=>[{name:'Test',voiceURI:'test',lang:'zh-CN',localService:true}],
+      speak(line){window.spoken.push(line.text);queueMicrotask(()=>line.onend())},
+      cancel(){}
+    }});
+    window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+  });
   await p.route('**/*',r=>{
     const req=r.request(),u=new URL(req.url()),path=u.pathname;
     if(u.origin!==base)return r.abort();
@@ -39,14 +48,29 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
   await p.fill('#input','别打断我');
   await p.clock.fastForward(300000);assert.equal(await greeting(),next);
   await p.fill('#input','');await act('initiative');
+  const aloud=p.locator('[data-pref=boardReadAloud]');
+  assert.equal(await aloud.count(),1);
+  assert(!await aloud.isChecked());
+  await aloud.check();
   await p.fill('#board-minutes','7');await p.locator('#board-minutes').blur();
   await close();await p.reload();await p.waitForFunction(()=>Station.online());
-  await p.evaluate(()=>{prefs.sound=true;window.read=[];Voice.speak=t=>{window.read.push(t);return false}});
+  assert.equal(await p.evaluate(()=>prefs.sound),false);
+  const spoken=()=>p.evaluate(()=>window.spoken.join(''));
   await p.clock.fastForward(410000);
-  assert.deepEqual(await p.evaluate(()=>window.read),[]);
+  assert.equal(await spoken(),'');
   await p.clock.fastForward(12000);
-  assert.deepEqual(await p.evaluate(()=>window.read),[await greeting()]);
-  await p.evaluate(()=>{prefs.sound=false});
+  const auto=await greeting();
+  assert.equal(await spoken(),auto);
+  await act('initiative');await act('board:pulse');
+  assert.equal(await spoken(),auto+await greeting());
+  await click('#sound');await act('initiative');await aloud.uncheck();await close();
+  const before=await greeting(),prior=await spoken();
+  await p.clock.fastForward(421000);
+  assert.notEqual(await greeting(),before);
+  assert.equal(await spoken(),prior);
+  await click('#greet');
+  assert.equal(await spoken(),prior+await greeting());
+  await click('#sound');
   await act('initiative');await enabled.uncheck();await act('board:pulse');
   const manual=await greeting();await p.clock.fastForward(430000);
   assert.equal(await greeting(),manual);assert.equal(calls.length,0);

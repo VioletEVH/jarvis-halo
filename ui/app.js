@@ -5,6 +5,8 @@ const esc=value=>String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;'
 function read(name,fallback){try{return JSON.parse(localStorage.getItem('jarvis-'+name))??fallback}catch{return fallback}}
 function save(name,v){try{localStorage.setItem('jarvis-'+name,JSON.stringify(v))}catch{toast('本机保存空间不足，当前更改只在本页保留。')}}
 const prefs={palette:'pearl',form:0,paused:false,rate:1,voice:'',sound:false,chatHours:0,autoretry:false,fold:{},hidden:[], ...read('prefs',{})};
+// Preserve automatic speech for existing timers, then keep the switches independent.
+prefs.boardReadAloud ??= prefs.boardPulse===true && prefs.sound===true;
 const savePrefs=()=>save('prefs',prefs);
 // Star 04 fields are imported on first save. Sharing is opt-in.
 const profileText={

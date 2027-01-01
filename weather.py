@@ -14,6 +14,8 @@ from urllib.request import Request, urlopen
 
 SEARCH = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST = "https://api.open-meteo.com/v1/forecast"
+# Both requests can spend several seconds establishing HTTPS via the system proxy.
+REQUEST_TIMEOUT = 12
 # WMO interpretation: https://open-meteo.com/en/docs#weathervariables
 CONDITIONS = {
     0: "晴", 1: "少云", 2: "多云", 3: "阴", 45: "雾", 48: "雾凇",
@@ -27,7 +29,7 @@ CONDITIONS = {
 
 def _request(endpoint, **params):
     url = endpoint + "?" + urlencode(params, safe=",")
-    with urlopen(Request(url, headers={"User-Agent": "JarvisHalo/1.0"}), timeout=4) as response:
+    with urlopen(Request(url, headers={"User-Agent": "JarvisHalo/1.0"}), timeout=REQUEST_TIMEOUT) as response:
         data = json.loads(response.read(64_000))
     if not isinstance(data, dict) or data.get("error"):
         raise ValueError()
@@ -93,7 +95,9 @@ def lookup(city: str) -> dict:
         if exc.code == 429:
             return {"error": "天气服务查询次数已达上限，请稍后再试。"}
         return {"error": "天气服务暂时不可用，请稍后再试。"}
-    except (OSError, HTTPException):
+    except (OSError, HTTPException) as exc:
+        if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
+            return {"error": "天气查询超时，请稍后重试。"}
         return {"error": "暂时连不上天气服务，请检查网络后重试。"}
     except (ValueError, TypeError, AttributeError, LookupError, OverflowError):
         return {"error": "天气服务返回的数据不完整，请稍后再试。"}
