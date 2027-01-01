@@ -67,7 +67,7 @@ const Station=(()=>{
   ${toggle('recall','回想其他会话',prefs.recall,'从本机其他问答选取至多三段，随问题发给模型。')}
   ${toggle('autoretry','故障后换新会话重试',prefs.autoretry,'仅在可恢复且还没有正文时尝试一次，可能产生额外用量。')}
   ${line('tree','tree','查看环境树','模型详情、技能正文、插件说明与全局指令')}
-  <div class="muted">使用本机客户端的配置和额度。星环内仅支持文字问答。</div></div>`
+  <div class="muted">使用本机客户端的配置和额度。${c.images?'选用视觉模型后，可以随问题发送图片。':'当前连接仅支持文字和文档。'}</div></div>`
  }
  function tree(localRows){return Directory.html(localRows,entry,catalogError)}
  function select(key){

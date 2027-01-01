@@ -1,0 +1,79 @@
+/* The editor always grows up from the send button. The stage keeps its dimensions. */
+#composer {position:relative}
+#composer:has(#fileLabel:not([hidden])),#composer.expanded {background:#111111f5}
+#composer .write {align-items:flex-end}
+#composer .write button {margin-bottom:3px;flex:none}
+#composer #input {
+  max-height:124px;min-height:36px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-color:#555 transparent;scrollbar-gutter:auto;overflow-wrap:anywhere;
+}
+#composer [data-do=attach][aria-expanded=true] {color:var(--mint);transform:rotate(45deg)}
+#composer[data-drag]::after,#composer[aria-busy]::after {
+  content:"松开以添加文件和图片";position:absolute;inset:0;border-radius:inherit;
+  background:#111f;display:grid;place-items:center;font-size:14px;color:var(--mint);
+  pointer-events:none;box-shadow:inset 0 0 0 1px currentColor;
+}
+#composer[aria-busy]::after{content:"正在读取附件…";color:#ccc;box-shadow:none}
+.interact:has(#attach-menu:not([hidden])) :is(#board,.quick) {visibility:hidden}
+.interact:has(#composer.expanded,#fileLabel:not([hidden]))::before {
+  inset:-44px -5% -8px;
+  background:radial-gradient(ellipse 50% 83px at 50% 83px,#080808f5 14%,#080808bf 56%,transparent);
+}
+#attach-menu {
+  position:absolute;z-index:4;left:0;bottom:calc(100% - var(--line-h) - var(--action-h) + 9px);
+  width:min(100%,266px);padding:9px;color:#f3f3f3;background:#0c0c0cf7;
+  box-shadow:0 16px 52px #000b;backdrop-filter:blur(16px);border-radius:12px;
+  max-height:50dvh;overflow:auto;
+}
+#attach-menu button {
+  display:flex;justify-content:start;width:100%;padding:10px 14px;gap:14px;
+  font-size:14px;text-align:left;line-height:1.55;
+}
+#attach-menu small {display:block;font-size:12px;color:#aaa}
+#attach-menu>small {padding:10px 12px 6px}
+#attach-menu button svg {color:#ccc}
+#attach-menu button:is(:hover,:focus-visible) svg {color:var(--mint)}
+#fileLabel {
+  padding:5px 0 6px;overflow-x:auto;overscroll-behavior:contain;scrollbar-color:#515151 transparent;
+  scroll-snap-type:x proximity;
+}
+#fileLabel>div {
+  display:flex;align-items:center;gap:1px;background:#ffffff0d;
+  padding:5px;border-radius:9px;flex:0 0 auto;scroll-snap-align:start;
+}
+#fileLabel button {flex:none;padding:2px 4px;text-align:left}
+#fileLabel [data-do=fileView] {font-size:13px;color:var(--ink)}
+#fileLabel [data-do=fileView] svg {margin-inline:3px;color:#ccc}
+#fileLabel [data-do=fileView]:hover svg {color:var(--mint)}
+#fileLabel [data-do=removeFile] {width:26px;height:30px}
+#fileLabel img {width:39px;height:36px;border-radius:5px;object-fit:cover}
+#fileLabel span {max-width:min(24vw,154px);line-height:1.4}
+#fileLabel small {display:block;color:#aaa;font:12px/1.45 var(--units)}
+#file-preview {
+  width:min(840px,94vw);color:#eee;background:#0f0f0ffa;border:none;
+  max-height:86dvh;padding:18px 26px 25px;box-shadow:0 20px 76px #0009;
+}
+#file-preview::backdrop {background:#0009}
+#file-preview header {display:flex;align-items:center;gap:10px;margin-bottom:15px}
+#file-preview header strong {font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#file-preview header button {margin-left:auto;min-width:32px;height:32px}
+#file-preview img {min-height:0;width:100%;object-fit:contain;max-height:calc(86dvh - 94px)}
+#file-preview pre {margin:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.9 var(--units);color:#ddd}
+.middle .spacefoot {bottom:var(--lift,0px)}
+.middle:has(#composer.expanded, #fileLabel:not([hidden])) .spacefoot button {
+  filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 5px #000);
+}
+body:is([data-scene=fleet],[data-scene=atlas]) .interact {visibility:hidden}
+@media(max-height:400px){
+  .middle:has(#composer.expanded, #fileLabel:not([hidden])) #board {visibility:hidden}
+}
+@media (max-height:600px){
+  #composer #input {max-height:80px}
+}
+@media (max-height:440px){
+  #composer #input {max-height:58px}
+  #fileLabel {padding:0}
+  #fileLabel>div {padding-block:1px}
+  #fileLabel img {height:28px}
+  #attach-menu {max-height:42dvh}
+}

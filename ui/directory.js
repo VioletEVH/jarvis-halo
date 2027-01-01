@@ -54,7 +54,7 @@ const Directory=(()=>{
       const response=await req(isDetail?'/api/environment/detail':'/api/environment',body,controller.signal);
       const payload=await response.json().catch(()=>null);
       if(response.status===404||response.status===405||response.status===501){
-        data={error:'当前服务不支持读取这项内容。请保存草稿，关闭所有星环窗口，等服务空闲 5 分钟后重启 05。'};
+        data={error:'旧版服务不支持读取这项内容。双击新版「启动 Jarvis.cmd」可立即打开备用窗口，旧窗口和草稿会保留。要延续原会话，请保存草稿、关闭旧窗口，约 5 分钟后重新启动。'};
       }else if(!response.ok||!payload||typeof payload!=='object'){
         data={error:payload?.error||'未能读取内容，请检查本机服务。'};
       }else if(!payload.error&&isDetail&&!payload.title&&!payload.description&&!payload.sections&&!payload.facts){
@@ -141,7 +141,10 @@ const Directory=(()=>{
   function listingHtml(localRows,catalogError){
     if(listing.loading)return status('正在读取'+label(branch)+'…','loading');
     if(listing.error||(branch==='models'&&catalogError))return status(listing.error||catalogError,'error');
-    if(branch==='local')return '<div class="dir-local">'+localRows+'</div>';
+    if(branch==='local'){
+      const notice=info.service?.alternate?'<div class="dir-note">当前是备用窗口，浏览器内的会话和偏好与原窗口分开保存。请先保存旧窗口的草稿，等任务完成后关闭旧窗口和标签页，约 5 分钟后再次双击启动器即可回到原端口。</div>':'';
+      return '<div class="dir-local">'+notice+localRows+'</div>';
+    }
     if(!items.length)return status('未检测到可显示的'+label(branch)+'。');
     return '<div class="dir-rows'+(branch==='sessions'?' titles':'')+'">'+items.map(leaf).join('')+'</div>';
   }

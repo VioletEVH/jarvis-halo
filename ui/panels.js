@@ -256,6 +256,14 @@
     labels.append(node('b','',entry.category),node('span','',entry.source),node('time','',entry.date));
     page.append(labels);
     meta.replaceWith(page);
+    const actions = article.querySelector('.actions');
+    const copy = node('div','story-copy');
+    copy.tabIndex = 0;
+    copy.setAttribute('role','region');
+    copy.setAttribute('aria-label','简报正文');
+    copy.append(...article.querySelectorAll(':scope > h3, :scope > h4, :scope > p'));
+    actions.before(copy);
+    actions.querySelector('[data-do="discuss"]').after(Brief.saveButton(entry));
     if (index < 0) return;
     const nav = node('div','pane-pager');
     const direction = (delta, label) => {
@@ -416,6 +424,14 @@
     if (title) mountHead(page,title);
     root.querySelectorAll('input[type="checkbox"]').forEach(box=>box.setAttribute('role','switch'));
     if (Object.hasOwn(decorate,page)) decorate[page](root);
+    root.querySelectorAll('.story-copy,.desk-copy[tabindex]').forEach(copy=>{
+      const shade = ()=>{
+        copy.style.setProperty('--fade-start',copy.scrollTop>2 ? '16px' : '0px');
+        copy.style.setProperty('--fade-end',copy.scrollHeight-copy.clientHeight-copy.scrollTop>2 ? '20px' : '0px');
+      };
+      copy.addEventListener('scroll',shade,{passive:true});
+      new ResizeObserver(shade).observe(copy);
+    });
   }
   window.Panels = {enhance,profileForm,preview};
 })();

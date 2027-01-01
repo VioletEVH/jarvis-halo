@@ -23,6 +23,9 @@ import environment
 import workspace
 import desktop
 import live
+import narrator
+import documents
+from pictures import validate_images
 
 try:
     import icons
@@ -38,6 +41,9 @@ HOST, PORT = "127.0.0.1", 18471
 UI = Path(__file__).resolve().parent / "ui"
 PREVIOUS = {"classic": "01", "star02": "02", "star03": "03", "star04": "04"}
 VERSION = "star05"
+SERVICE_VERSION = "0.6.0"
+ENTRY = f"/{VERSION}/index.html"
+ALTERNATE_PORTS = (18472, 18473, 18474)
 IDLE_SECONDS = 300
 MIME = {
     ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -65,6 +71,7 @@ class Server(ThreadingHTTPServer):
         self.news_lock = threading.Lock()
         self.news_at = float("-inf")
         self.articles = []
+        self.alternate = False
         super().__init__((HOST, port), Handler)
         self.authority = f"{HOST}:{self.server_port}"
         self.origin = "http://" + self.authority
@@ -113,6 +120,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.send_header("X-Jarvis-Server", "1")
         self.send_header("X-Jarvis-UI", VERSION)
+        self.send_header("X-Jarvis-Service", SERVICE_VERSION)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
@@ -149,7 +157,9 @@ class Handler(BaseHTTPRequestHandler):
                 channels = communications.snapshot()
             except (OSError, RuntimeError):
                 channels = {}
-            return self._reply({**desktop.snapshot(), "codex": brain.available(), "communications": channels})
+            return self._reply({**desktop.snapshot(), "codex": brain.available(), "communications": channels,
+                                "service": {"version": SERVICE_VERSION, "alternate": self.server.alternate,
+                                            "primaryPort": PORT}})
         if found := re.fullmatch(r"/api/icon/([1-9][0-9]{0,9})", path):
             pid = int(found[1])
             if icons and any(app["pid"] == pid for app in desktop.snapshot()["apps"]):
@@ -195,8 +205,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             return self._reply({"error": "请使用 JSON。"}, 415)
         lengths = self.headers.get_all("Content-Length", [])
+        limit = 12 * 1024 * 1024 if self.path in ("/api/ask", "/api/document") else 524288
         if (self.headers.get("Transfer-Encoding") or len(lengths) != 1
-                or not re.fullmatch(r"[0-9]{1,7}", lengths[0]) or int(lengths[0]) > 524288):
+                or not re.fullmatch(r"[0-9]{1,8}", lengths[0]) or int(lengths[0]) > limit):
             return self._reply({"error": "请求长度无效或内容过长。"}, 413)
         try:
             data = json.loads(self.rfile.read(int(lengths[0])))
@@ -225,6 +236,15 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 result = {"error": str(exc) if self.path == "/api/profile" else "无法读取此项。"}
             return self._reply(result)
+        if self.path == "/api/narrator":
+            return self._reply(narrator.catalog())
+        if self.path in ("/api/narrate", "/api/document"):
+            try:
+                if self.path == "/api/document":
+                    return self._reply(documents.extract(data))
+                return self._reply(narrator.render(data), mime="audio/mpeg")
+            except ValueError as exc:
+                return self._reply({"error": str(exc)}, 400)
         if self.path == "/api/news":
             return self._reply(self.server.news())
         if self.path == "/api/weather":
@@ -258,7 +278,11 @@ class Handler(BaseHTTPRequestHandler):
         if assistant is not None and assistant not in ("Selena", "Jarvis"):
             return self._reply({"error": "请选择 Selena 或 Jarvis。"}, 400)
         try:
-            route = workspace.conversation(data, brain.catalog())
+            catalog = brain.catalog()
+            route = workspace.conversation(data, catalog)
+            if "images" in data:
+                entry = next(row for row in catalog if row["id"] == route["agent"])
+                route["images"] = validate_images(data["images"], entry, route["model"])
         except (UnicodeError, OSError, TypeError, KeyError, json.JSONDecodeError):
             return self._reply({"error": "无法读取本机的会话关联，请开启新的会话。"}, 409)
         except ValueError as exc:
@@ -334,35 +358,54 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.active_sessions.discard(session)
 
 
-def _probe_ui(port, path):
-    """Only reuse a Jarvis static page, never an unrelated listener."""
+def _probe_ui(port, path="/"):
+    """A previous Python process can serve new HTML but still lack the APIs."""
     with contextlib.closing(HTTPConnection(HOST, port, timeout=1.5)) as conn:
         try:
             conn.request("GET", path)
             response = conn.getresponse()
             if (response.status == 200 and response.getheader("X-Jarvis-Server") == "1"
                     and response.headers.get_content_type() == "text/html" and response.read(65536)):
-                return response.getheader("X-Jarvis-UI", "classic")
+                return (response.getheader("X-Jarvis-UI", "classic"),
+                        response.getheader("X-Jarvis-Service"))
         except (OSError, ValueError, EOFError, HTTPException):
             pass
     return None
 
 
-def _running_entry(port):
-    version = _probe_ui(port, "/")
-    if version == VERSION:
-        return f"/{VERSION}/index.html"
-    if version in PREVIOUS:
-        raise RuntimeError(
-            f"星环 {PREVIOUS[version]} 正在运行。星环 05 的人设与客户端服务需要新版程序。\n"
-            "请先保存草稿，关闭星环窗口，等任务结束并空闲 5 分钟后重新启动星环 05。"
-        )
-    raise RuntimeError(f"无法启动本机服务，请检查端口 {port} 是否被其他程序占用。")
+def _select_server(port, *, allow_alternate):
+    """Return a newly bound server or the URL of a matching running instance."""
+    try:
+        server = Server(port)
+        return server, server.origin + ENTRY
+    except OSError:
+        current = _probe_ui(port)
+    if current == (VERSION, SERVICE_VERSION):
+        return None, f"http://{HOST}:{port}{ENTRY}"
+    if not current or current[0] not in (*PREVIOUS, VERSION):
+        raise RuntimeError(f"无法启动本机服务，请检查端口 {port} 是否被其他程序占用。")
+    if allow_alternate and port == PORT:
+        for candidate in ALTERNATE_PORTS:
+            try:
+                server = Server(candidate)
+            except OSError:
+                if _probe_ui(candidate) == (VERSION, SERVICE_VERSION):
+                    return None, f"http://{HOST}:{candidate}{ENTRY}"
+                continue
+            server.alternate = True
+            return server, server.origin + ENTRY
+    raise RuntimeError(
+        f"端口 {port} 仍由旧版星环使用。请先保存草稿、等待任务完成，关闭旧窗口和标签页。"
+        "约 5 分钟后再启动，即可在原端口继续使用本机记录。"
+    )
 
 
 def _open_app(url):
     if os.name == "nt":
-        for rel in ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"):
+        browsers = ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe")
+        if os.getenv("JARVIS_BROWSER") == "edge":
+            browsers = reversed(browsers)
+        for rel in browsers:
             for var in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
                 root = os.getenv(var)
                 if root and (Path(root) / rel).is_file():
@@ -380,23 +423,21 @@ def main():
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
     try:
-        server = Server(args.port)
-    except OSError:
-        try:
-            entry = _running_entry(args.port)
-        except RuntimeError as exc:
-            if os.name == "nt" and not args.serve:
-                import ctypes
-                ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 05", 16)
-            elif sys.stderr:
-                print(str(exc), file=sys.stderr)
-            raise SystemExit(1) from None
+        server, url = _select_server(args.port, allow_alternate=not args.serve)
+    except RuntimeError as exc:
+        if os.name == "nt" and not args.serve:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 05", 16)
+        elif sys.stderr:
+            print(str(exc), file=sys.stderr)
+        raise SystemExit(1) from None
+    if server is None:
         if not args.serve:
-            _open_app(f"http://{HOST}:{args.port}{entry}")
+            _open_app(url)
         return
     with server:
         if not args.serve:
-            _open_app(server.origin + f"/{VERSION}/index.html")
+            _open_app(url)
         with contextlib.suppress(KeyboardInterrupt):
             server.run()
 

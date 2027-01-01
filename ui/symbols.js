@@ -11,6 +11,7 @@
     grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
     open: '<path d="M5 19 18.5 5.5M7.5 5.5h11v11"/>',
     plus: '<path d="M12 4v16M4 12h16"/>',
+    photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 4-4 3 2 5-6 5 6"/>',
     mic: '<rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10.5v1a7 7 0 0 0 14 0v-1M12 18.5V22"/>',
     up: '<path d="M12 20V4m-7 7 7-7 7 7"/>',
     back: '<path d="M20 12H4m7-7-7 7 7 7"/>',

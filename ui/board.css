@@ -1,26 +1,38 @@
-/* The smile, spoken line and hand-operated index share the same baselines. */
+/* Fixed stage: the controls float over the canvas, never participate in its sizing. */
+.middle {
+  --dock-gap:clamp(10px,2dvh,24px);
+  --action-h:clamp(37px,5.1dvh,48px);
+  --line-h:36px;
+}
+.middle #sky {margin-bottom:calc(var(--line-h) + var(--action-h) + 50px + var(--dock-gap))}
+.middle .interact {
+  position:absolute;inset:auto 0 var(--dock-gap);margin:0 auto;
+  width:min(calc(100% - 32px),max(74%,480px),690px);padding:0;
+}
+.middle .interact::before {
+  inset:-40px -3% -10px;background:radial-gradient(ellipse closest-side,#080808ed 35%,#090909a8 75%,transparent);
+}
 #board {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  align-items:center;
-  gap:0 8px;
-  width:min(100%,480px);
-  margin:0 auto;
-  text-shadow:0 1px 6px #000;
+  display:flex;align-items:center;gap:clamp(8px,1.2vw,24px);
+  height:var(--line-h);margin-bottom:var(--action-h);position:relative;
+  padding-left:clamp(0px,calc(50% - 193px),150px);text-shadow:0 1px 6px #000;
 }
 #board .board-words {
-  display:flex;align-items:center;justify-content:center;gap:6px;
-  min-width:0;line-height:1.55;letter-spacing:.04em;
+  display:flex;align-items:center;gap:6px;flex:0 1 auto;
+  min-width:min(14em,calc(100% - 152px));line-height:1.55;letter-spacing:.025em;
   font-size:clamp(16px,1.12vw,20px);
 }
 #board .hello {display:flex;flex:none;margin:0;min-width:33px;min-height:34px}
 #board .hello svg {width:28px}
-#board #greet {min-width:0;overflow-wrap:anywhere;text-wrap:pretty;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#board:is([data-kind=time],[data-kind=busy]) .board-words {padding-left:min(5vw,88px)}
-#board:not([data-kind=time],[data-kind=busy]) .board-words {font-size:15px;letter-spacing:.02em}
-#board .board-controls {display:flex;grid-column:2;align-self:end;align-items:center;color:#b1b1b1;filter:drop-shadow(0 1px 5px #000)}
-#board:has(#board-actions:not([hidden])) .board-words {grid-column:1/-1}
-#board:has(#board-actions:not([hidden])) .board-controls {grid-row:2}
+#board #greet {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#board #greet[tabindex] {cursor:pointer}
+#board .board-full {
+  position:absolute;bottom:calc(100% + 6px);left:0;right:0;z-index:3;
+  background:#0c0c0cf5;box-shadow:0 12px 46px #0008;padding:14px 20px;
+  max-height:min(26dvh,188px);overflow:auto;overscroll-behavior:contain;
+  overflow-wrap:anywhere;font-size:15px;line-height:1.8;
+}
+#board .board-controls {display:flex;align-items:center;flex:none;color:#b1b1b1;filter:drop-shadow(0 1px 5px #000)}
 #board .board-controls button {width:31px;height:33px;border-radius:50%}
 #board .board-controls button:is(:hover,:focus-visible):not(:disabled) {background:#ffffff0d;color:var(--mint)}
 #board [data-do="board:history"] {margin-left:8px}
@@ -30,32 +42,29 @@
 #board-meter i {width:1.5px;height:4px;border-radius:2px;background:#888}
 #board-meter .on {height:12px;background:var(--mint)}
 #board[data-kind=busy] #board-meter {opacity:.36}
-#board-actions {
-  grid-column:1;grid-row:2;display:flex;align-items:center;justify-content:center;
-  margin-top:2px;gap:12px;min-width:0;font-size:13px;color:#cacaca;
+#board-actions,.middle .quick {
+  position:absolute;top:var(--line-h);inset-inline:0;margin:0;
+  display:flex;align-items:center;justify-content:center;height:var(--action-h);
 }
+#board:has(#board-actions:not([hidden])) + .quick {display:none}
+#board-actions {gap:12px;min-width:0;font-size:13px;color:#cacaca}
 #board-actions button {padding:5px 9px;min-height:32px;white-space:nowrap;gap:6px}
 #board-actions small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#b8b8b8}
 #board-actions :is([data-do="board:accept"],[data-do="board:read"],[data-do="board:live"]) {color:var(--mint)}
 #board-actions svg {height:14px;width:14px}
 [data-paused=true] #board * {transition:none}
-@media (max-width:1200px) {
-  #board {gap:0 1px}
-  #board:is([data-kind=time],[data-kind=busy]) .board-words {padding-left:0}
-}
-@media (max-width:560px){
-  #board {width:100%}
-  #board .board-controls button {width:34px;height:40px}
+@media (max-width:600px){
+  .middle .interact {width:calc(100% - 24px)}
+  #board .board-words {font-size:15px;gap:3px;letter-spacing:0;min-width:0}
+  #board .board-controls {margin-left:auto}
+  #board .board-controls button {width:32px;height:36px}
   #board [data-do="board:history"] {margin-left:0}
-  #board .board-words {font-size:15px;gap:3px;letter-spacing:0}
   #board .hello svg {width:24px}
-  #board #greet {-webkit-line-clamp:3}
   #board-meter {gap:3px}
-  #board-actions {gap:4px;margin:0}
-  #board-actions button {min-height:40px;padding-inline:6px}
+  #board-actions {gap:4px}
+  #board-actions button {padding-inline:6px}
   #board-actions small {font-size:11px}
-  #board-actions [data-do="board:skip"] svg {display:none}
-  #board-actions [data-do="board:live"] svg {display:none}
+  #board-actions [data-do="board:skip"] svg,#board-actions [data-do="board:live"] svg {display:none}
 }
 @media (max-width:360px){
   #board-meter {display:none}
@@ -63,9 +72,9 @@
   #board-actions button {padding-inline:4px}
   #board-actions [data-do="board:accept"] svg {display:none}
 }
-@media (max-height:440px){
+@media (max-height:585px){
+  .middle {--line-h:30px;--action-h:32px;--dock-gap:6px}
   #board .board-controls button,#board .hello,#board-actions button {height:30px;min-height:30px}
-  #board #greet {-webkit-line-clamp:1}
 }
 
 /* The archive and the page sequence are two readings of the same scale. */

@@ -3,6 +3,7 @@ window.Comms = (() => {
   const clients = {wechat:'微信', qq:'QQ'};
   const web = {messages:'https://x.com/i/chat', feed:'https://x.com/home'};
   const pending = new Set();
+  let notified = false;
   const visibleClient = key => info.apps.find(app =>
     (key === 'wechat' ? /^(微信|wechat|weixin)$/i : /^qq(nt)?$/i).test(app.name));
 
@@ -13,7 +14,7 @@ window.Comms = (() => {
     const count = state?.unread;
     let tone = 'idle', text, action = '打开';
     if (running) {
-      action = '切换';
+      action = visible ? '切换' : '唤起';
       tone = 'live';
       text = visible?.active ? '前台运行' : visible?.minimized ? '已最小化' : visible ? '运行中' : '后台运行';
       if (Number.isSafeInteger(count) && count >= 0) {
@@ -29,6 +30,7 @@ window.Comms = (() => {
     } else {
       text = state.running == null ? '运行状态未知' : '未找到客户端';
     }
+    if (pending.has(key)) text=action==='打开'?'正在启动…':'正在唤起…';
     return {name:clients[key], text, tone, action};
   }
 
@@ -106,6 +108,17 @@ window.Comms = (() => {
   }
 
   function sync() {
+    if (info.service?.alternate) {
+      const badge=document.querySelector('#link span');
+      if (badge) {
+        badge.textContent='备用';
+        badge.title='当前端口 '+location.port+'，会话和偏好与原窗口分开。可在 TREE → 星环会话查看恢复方法。';
+      }
+      if (!notified) {
+        notified=true;
+        toast('旧窗口已保留。备用窗口的会话和偏好单独保存，返回原窗口的方法见 TREE → 星环会话。');
+      }
+    }
     update('#appItems', summary);
     update('#inside .comm-list', () => rows(true));
     update('#inside .comm-others', others);
@@ -116,6 +129,7 @@ window.Comms = (() => {
     if (pending.has(channel)) return;
     pending.add(channel);
     button?.setAttribute('aria-busy','true');
+    sync();
     try {
       if (!info.communications) {
         const app = visibleClient(channel);
@@ -125,10 +139,11 @@ window.Comms = (() => {
         return;
       }
       const result = await post('/api/communication',{channel,target});
-      if (result.message) toast(result.message);
+      if (!result.ok && !info.service?.version) toast('当前是旧版服务。请双击新版「启动 Jarvis.cmd」再打开应用，旧窗口会保留。');
+      else if (result.message) toast(result.message);
       else if (!result.ok) toast('未能打开，请在应用内查看。');
     } catch {
-      toast('本机服务暂时不可用。');
+      toast(connected && !info.service?.version ? '请双击新版「启动 Jarvis.cmd」打开新版窗口。' : '本机服务暂时不可用。');
     } finally {
       pending.delete(channel);
       button?.removeAttribute('aria-busy');

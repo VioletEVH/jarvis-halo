@@ -20,6 +20,8 @@
   const notice = text => window.bridge.toast(text);
   const redraw = () => window.bridge.redraw();
   const draft = {};
+  const noteLimit = 30000, expanded = new Set();
+  let editing = '';
   let lastDay = dateKey(), busy = false, weatherError = '', refreshing = false, attached = false;
   let tasks = [], memories = [], weather = null, city = '';
   let alerts = true, interval = 0, nextCheck = 0, readAloud = false;
@@ -36,10 +38,15 @@
       readAloud = data.readAloud === true;
     } catch { /* Browsers with disabled storage retain changes for this tab. */ }
   }
-  function save() {
+  function save(nextMemories = memories) {
     try {
-      localStorage.setItem(key, JSON.stringify({tasks, memories, city, weather, alerts, interval, nextCheck, readAloud}));
-    } catch { notice('浏览器没有保存这次更改，关闭页面后可能丢失。'); }
+      localStorage.setItem(key, JSON.stringify({tasks, memories:nextMemories, city, weather, alerts, interval, nextCheck, readAloud}));
+      memories = nextMemories;
+      return true;
+    } catch {
+      notice(nextMemories === memories ? '浏览器没有保存这次更改，关闭页面后可能丢失。' : '记忆未保存，请检查浏览器的本地存储空间。');
+      return false;
+    }
   }
   load();
 
@@ -69,13 +76,47 @@
       ${section('已完成',tasks.filter(t => t.done).reverse())}
     </div>`;
   }
+  // Use an extract, not a generated summary: private notes need no model call.
+  function excerpt(text) {
+    const line = text.replace(/\s+/g,' ');
+    if (line.length <= 90 && text.split('\n').length <= 3) return text;
+    const start = line.slice(0,86);
+    const stop = Math.max(...['。','！','？','；','. '].map(mark=>start.lastIndexOf(mark)));
+    const cut = stop >= 22 ? stop+1 : start.search(/[,，;；\s][^,，;；\s]{0,16}$/);
+    const lead = start.slice(0,cut > 20 ? cut : start.length).replace(/[\ud800-\udbff]$/,'').trim();
+    return lead+(lead.length < line.length ? '…' : '');
+  }
+  function editor(name,text) {
+    const edit = name === 'edit';
+    return '<textarea id="desk-'+name+'" rows="'+(edit?6:3)+'" placeholder="记下偏好、近况，或希望助手了解的事…" aria-label="'+
+      (edit?'编辑记忆':'记忆内容')+'" aria-describedby="desk-'+name+'-count">'+esc(text)+'</textarea>';
+  }
+  function counter(name,text) {
+    return '<span class="muted desk-count" id="desk-'+name+'-count">'+text.length+' / '+noteLimit+'</span>';
+  }
+  function memoryRow(item) {
+    const uid = esc(item.id), attr = 'data-arg="'+uid+'"';
+    if (editing === item.id) {
+      return '<div class="setting desk-note">'+editor('edit',draft.edit)+
+        '<div class="row">'+counter('edit',draft.edit)+button('cancel-edit','取消','plain',attr)+
+        button('update-note','保存修改','primary',attr)+'</div></div>';
+    }
+    const sample = excerpt(item.text), open = expanded.has(item.id);
+    const fold = sample === item.text ? '' : button('fold-note',open?'收起':'展开全文 · '+item.text.length+' 字',
+      'plain desk-fold',attr+' aria-expanded="'+open+'" aria-controls="note-'+uid+'"');
+    return '<div class="setting desk-note">'+
+      '<div id="note-'+uid+'" class="desk-copy"'+(open?' tabindex="0" role="region" aria-label="记忆全文"':'')+'>'+
+      esc(open?item.text:sample)+'</div>'+fold+
+      '<div class="row"><label class="muted"><input type="checkbox" data-desk-share="'+uid+'" '+on(item.share)+'>带入对话</label>'+
+      button('edit-note','编辑','plain',attr)+remove('note',item.id)+'</div></div>';
+  }
   function memory() {
-    return `<div class="stack desk">
-      <div class="muted">新记忆只存在本机。勾选「带入对话」后，发送下一条消息时才会把该条记忆交给模型。</div>
-      <textarea id="desk-note" rows="3" placeholder="记下偏好、近况，或希望助手了解的事…" aria-label="记忆内容" maxlength="800">${esc(input('note',''))}</textarea>
-      <div class="row"><span class="muted">${memories.length} 条记忆 · ${memories.filter(m => m.share).length} 条带入对话</span>${button('add-note','保存记忆','primary')}</div>
-      ${memories.map(m => `<div class="setting desk-note"><div>${esc(m.text)}</div><div class="row"><label class="muted"><input type="checkbox" data-desk-share="${esc(m.id)}" ${on(m.share)}>带入对话</label>${remove('note',m.id)}</div></div>`).join('')}
-    </div>`;
+    const text = input('note','');
+    return '<div class="stack desk">'+
+      '<div class="muted">保存在本机。勾选「带入对话」后，每次发送消息都会附上这条记忆的全文。</div>'+
+      editor('note',text)+'<div class="row">'+counter('note',text)+button('add-note','保存记忆','primary')+'</div>'+
+      '<div class="muted desk-total">'+memories.length+' 条记忆 · '+memories.filter(m=>m.share).length+' 条带入对话</div>'+
+      memories.map(memoryRow).join('')+'</div>';
   }
   function forecast() {
     const w = weather;
@@ -161,13 +202,44 @@
       const item = tasks.find(t => t.id === arg);
       if (item) item.done = !item.done;
     } else if (action === 'desk:remove-task') tasks = tasks.filter(t => t.id !== arg);
-    else if (action === 'desk:add-note') {
-      const text = field('note').value.trim();
+    else if (action === 'desk:fold-note') {
+      if (expanded.has(arg)) expanded.delete(arg); else expanded.add(arg);
+      return redraw();
+    } else if (action === 'desk:edit-note') {
+      if (editing) return field('edit')?.focus();
+      const item = memories.find(m => m.id === arg);
+      if (!item) return;
+      editing = arg;
+      draft.edit = item.text;
+      redraw();
+      return field('edit')?.focus();
+    } else if (action === 'desk:add-note' || action === 'desk:update-note') {
+      const update = action === 'desk:update-note';
+      const text = field(update ? 'edit' : 'note').value.trim();
       if (!text) return notice('请输入记忆内容。');
-      memories.unshift({id:id(), text, share:false});
-      delete draft.note;
-      focus = 'note';
-    } else if (action === 'desk:remove-note') memories = memories.filter(m => m.id !== arg);
+      if (text.length > noteLimit) return notice('每条记忆最多 3 万字，请拆成几条保存。');
+      if (update) {
+        if (arg !== editing || !memories.some(m=>m.id === arg)) return;
+        if (!save(memories.map(m=>m.id === arg ? {...m,text} : m))) return;
+        expanded.delete(arg);
+        editing = '';
+        delete draft.edit;
+      } else {
+        if (!save([{id:id(), text, share:false},...memories])) return;
+        delete draft.note;
+      }
+      redraw();
+      if (!update) field('note')?.focus();
+      return;
+    } else if (action === 'desk:cancel-edit') {
+      editing = '';
+      delete draft.edit;
+      return redraw();
+    } else if (action === 'desk:remove-note') {
+      if (!save(memories.filter(m=>m.id !== arg))) return;
+      expanded.delete(arg);
+      return redraw();
+    }
     else if (action === 'desk:query') return query();
     else if (action === 'desk:clear-city') {
       weather = null; city = ''; weatherError = ''; delete draft.city;
@@ -211,8 +283,13 @@
     if (attached) return;
     attached = true;
     document.addEventListener('input',({target:t}) => {
-      if (!/^desk-(task|date|time|note|city)$/.test(t.id)) return;
+      if (!/^desk-(task|date|time|note|edit|city)$/.test(t.id)) return;
       draft[t.id.slice(5)] = t.value;
+      if (t.id === 'desk-note' || t.id === 'desk-edit') {
+        const count = document.getElementById(t.id+'-count');
+        count.textContent = t.value.length+' / '+noteLimit;
+        count.classList.toggle('desk-error',t.value.length > noteLimit);
+      }
       if (t.id === 'desk-city') {
         const submit = document.querySelector('[data-do="desk:query"]');
         if (submit && !busy) submit.textContent = weather && t.value.trim() === city ? '刷新' : '查询';
@@ -220,8 +297,13 @@
     });
     document.addEventListener('change',({target:t}) => {
       if (t.dataset.deskShare) {
-        const m = memories.find(m => m.id === t.dataset.deskShare);
-        if (m) m.share = t.checked;
+        if (!save(memories.map(m=>m.id === t.dataset.deskShare ? {...m,share:t.checked} : m))) {
+          t.checked = !t.checked;
+          return;
+        }
+        redraw();
+        document.querySelector('[data-desk-share="'+CSS.escape(t.dataset.deskShare)+'"]')?.focus({preventScroll:true});
+        return;
       } else if (t.id === 'desk-alerts') alerts = t.checked;
       else if (t.id === 'desk-aloud') readAloud = t.checked;
       else if (t.id === 'desk-interval') {
@@ -236,8 +318,18 @@
       if (e.target.id === 'desk-city') { e.preventDefault(); query(); }
       if (e.target.id === 'desk-task') { e.preventDefault(); handle('desk:add-task'); }
       if (e.target.id === 'desk-note' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); handle('desk:add-note'); }
+      if (e.target.id === 'desk-edit' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); handle('desk:update-note',editing); }
     });
-    window.addEventListener('storage',e => { if (e.key === key) { load(); redraw(); } });
+    window.addEventListener('storage',e => {
+      if (e.key !== key) return;
+      load();
+      if (editing && !memories.some(m=>m.id === editing)) {
+        draft.note = [draft.note,draft.edit].filter(Boolean).join('\n\n');
+        editing = '';
+        delete draft.edit;
+      }
+      redraw();
+    });
   }
   window.Desk = {html, handle, summary, getMemory, getTasks, tick, attach, memoryCount:()=>memories.length};
 })();

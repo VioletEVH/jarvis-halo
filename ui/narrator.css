@@ -1,0 +1,38 @@
+/* Keep the voice, audition and permission in one sightline. */
+#panel[data-page=audio] #inside .soundprint {height:72px;margin:0 0 6px}
+#narrator-bank {margin:0 0 7px}
+#narrator-bank button {min-height:37px;color:var(--sub);padding:0 9px;gap:7px}
+#narrator-bank button:hover,#narrator-bank [aria-pressed=true] {color:var(--ink)}
+.narrator-tabs,.narrator-actions,.narrator-select {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.narrator-tabs,.narrator-actions {margin:0 -9px;font-size:14px}
+.narrator-tabs {justify-content:flex-start}
+.narrator-tabs i {display:block;width:5px;height:5px;background:var(--ink);border-radius:50%}
+.narrator-tabs [data-voice-action=refresh] {margin-left:auto}
+.narrator-select {margin:12px 0;gap:20px;font-size:15px}
+#narrator-voice {flex:1;min-width:0;font-size:15px}
+.narrator-info {font-size:13px;line-height:1.75;color:var(--sub);overflow-wrap:anywhere}
+.narrator-sample {
+  padding:17px 0 8px;
+  font:400 18px/1.75 "STZhongsong",SimSun,serif;
+  color:var(--ink);
+  text-wrap:pretty;
+}
+.narrator-actions span {font-size:13px;margin-right:9px;color:var(--sub)}
+#narrator-bank .narrator-actions button {color:var(--ink)}
+#narrator-bank .narrator-local {margin:3px 0 0 -9px;font-size:13px}
+#panel[data-page=audio] #inside .muted {font-size:13px;line-height:1.7}
+@media(max-width:420px){
+  .narrator-tabs {font-size:13px;gap:4px;margin-inline:-5px}
+  #narrator-bank .narrator-tabs button {padding-inline:5px;gap:4px}
+  .narrator-select {gap:12px}
+  #narrator-voice {font-size:14px}
+}
+@media(max-height:730px){
+  #panel[data-page=audio] #inside .soundprint {display:none}
+  .narrator-sample {font-size:16px}
+}

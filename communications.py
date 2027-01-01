@@ -100,8 +100,16 @@ def _locations(channel):
                 yield Path(root, "Tencent", name)
 
 
-def _launcher(channel):
-    for folder in _locations(channel):
+def _launcher(channel, pids=()):
+    # Prefer the executable of the already running copy. Its location may
+    # differ from a stale registry entry after an in-place client update.
+    def candidates():
+        for pid in sorted(pids):
+            image = desktop._process_image(pid)
+            if image and _EXES.get(Path(image).name.casefold()) == channel:
+                yield Path(image)
+        yield from _locations(channel)
+    for folder in candidates():
         if not re.fullmatch(r"[a-zA-Z]:", folder.drive) or not folder.is_absolute():
             continue
         if _drive(folder.anchor) != 3 or any(x in str(folder)[2:] for x in ('"', ":", "\0")):
@@ -119,6 +127,58 @@ def _launcher(channel):
             except (OSError, ValueError):
                 continue
     return None
+
+
+def _restore_tray(channel, pids):
+    """Only restore a single recognized messenger main window, never a popup."""
+    matches = []
+    titles = ("微信", "WeChat", "Weixin") if channel == "wechat" else ("QQ", "QQNT")
+    classes = (r"Qt\d+QWindowIcon|WeChatMainWndForPC|WeixinMainWndForPC"
+               if channel == "wechat" else r"Chrome_WidgetWin_1|TXGuiFoundation|QQMainWindow")
+
+    @desktop._callback
+    def collect(hwnd, _):
+        pid = desktop._window_pid(hwnd)
+        if pid not in pids or desktop._visible(hwnd):
+            return True
+        name = c.create_unicode_buffer(128)
+        desktop._class(hwnd, name, len(name))
+        if (re.fullmatch(classes, name.value) and desktop._is_app_window(hwnd, include_hidden=True)
+                and any(_find(name.value, title) == hwnd for title in titles)):
+            matches.append((hwnd, pid))
+        return True
+
+    if not desktop._enum(collect, 0) or len(matches) != 1:
+        return False
+    hwnd, pid = matches[0]
+    return desktop._activate(hwnd, pid, restore_hidden=True)
+
+
+def _after_launch(channel, label):
+    """Distinguish foreground activation from a process or shell launch."""
+    deadline = time.monotonic() + 3.5
+    seen = False
+    requested = set()
+    while time.monotonic() < deadline:
+        time.sleep(0.18)
+        processes = _running()
+        if not processes or not processes[channel]:
+            continue
+        pids = processes[channel]
+        seen = True
+        apps = [app for app in desktop._apps() if app["pid"] in pids]
+        for app in apps:
+            if app.get("active") and not app.get("minimized"):
+                return dict(ok=True, message=f"已打开{label}，请在应用内选择会话。")
+            if app["pid"] not in requested:
+                requested.add(app["pid"])
+                if desktop.focus_app(app["pid"]):
+                    return dict(ok=True, message=f"已打开{label}，请在应用内选择会话。")
+    if requested:
+        return dict(ok=False, message=f"{label}窗口已打开，Windows 未允许切到前台，请点任务栏图标。")
+    if seen:
+        return dict(ok=False, message=f"{label}正在后台运行，尚未显示窗口。请稍候或从系统托盘打开。")
+    return dict(ok=False, message=f"已请求启动{label}，尚未检测到进程。请稍候或检查安装位置。")
 
 
 def _x_package():
@@ -231,20 +291,22 @@ def open_channel(channel, target):
         processes = _running()
         pids = processes[channel] if processes else set()
         if pids:
-            for app in desktop._apps():
-                if app["pid"] in pids:
-                    if desktop.focus_app(app["pid"]):
-                        if _select_unread(app):
-                            return dict(ok=True, message=f"已选中{label}的未读会话。")
-                        return dict(ok=True, message=f"已切换到{label}，请在应用内选择会话。")
-                    return dict(ok=False, message=f"请从任务栏切换到{label}。")
-        # The installed launcher can also restore a client sitting in the tray.
-        path = _launcher(channel)
+            apps = [app for app in desktop._apps() if app["pid"] in pids]
+            for app in apps:
+                if desktop.focus_app(app["pid"]):
+                    if _select_unread(app):
+                        return dict(ok=True, message=f"已选中{label}的未读会话。")
+                    return dict(ok=True, message=f"已切换到{label}，请在应用内选择会话。")
+            if not apps and _restore_tray(channel, pids):
+                return dict(ok=True, message=f"已从后台唤起{label}，请在应用内选择会话。")
+        # A failed foreground request isn't a terminal error. Let the
+        # client's own launcher handle single-instance activation as well.
+        path = _launcher(channel, pids)
         if not path:
             hint = "请从系统托盘打开。" if pids else "请检查安装位置。"
             return dict(ok=False, message=f"未找到{label}启动程序，{hint}")
-        os.startfile(path)
-        return dict(ok=True, message=f"已请求打开{label}，请在应用内选择会话。")
+        os.startfile(path, cwd=str(Path(path).parent))
+        return _after_launch(channel, label)
     except OSError:
         return dict(ok=False, message=f"无法打开{label}，请从开始菜单启动。")
     finally:

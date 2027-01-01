@@ -102,8 +102,11 @@ def catalog():
         ("dsh", "DSH", ["deepseek-flash", "deepseek-v4-pro"], "deepseek-flash",
          "需在启动环境设置 DEEPSEEK_API_KEY。每步完成后显示正文。"),
     ]
+    text_only = [name for name, spec in codex.items()
+                 if spec.get("input_modalities") and "image" not in spec["input_modalities"]]
     return [dict(id=key, name=name, models=models, default=default_model,
-                 available=bool(executable(key)), native=True, note=note)
+                 available=bool(executable(key)), native=True, note=note,
+                 images=key in ("codex", "claude"), textOnly=text_only if key == "codex" else [])
             for key, name, models, default_model, note in choices]
 
 
@@ -152,9 +155,9 @@ def codex_command(exe, persistent, scratch):
     return args, servers
 
 
-def claude_command(exe, instructions, model, session_id, resume):
+def claude_command(exe, instructions, model, session_id, resume, *, images=False):
     args = [exe, "-p", "--verbose", "--output-format", "stream-json",
-            "--input-format", "text", "--include-partial-messages",
+            "--input-format", "stream-json" if images else "text", "--include-partial-messages",
             "--safe-mode", "--tools", "", "--disallowedTools", "mcp__*",
             "--strict-mcp-config", "--permission-mode", "dontAsk",
             "--permission-prompts", "none", "--disable-slash-commands",

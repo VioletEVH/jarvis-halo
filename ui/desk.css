@@ -19,7 +19,18 @@
 .desk-delete {color:var(--sub,#aaa);justify-content:center;width:32px;height:32px;border-radius:8px}
 .desk-delete:hover {color:inherit;background:var(--hover,#303030)}
 .desk-group {margin-top:8px}
-.desk .desk-note {display:block;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.6}
+.desk .desk-note {display:block;overflow-wrap:anywhere;line-height:1.6}
+.desk-copy {white-space:pre-wrap}
+.desk-copy[tabindex] {max-height:min(35dvh,320px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#555 transparent;padding-right:10px}
+.desk-copy[tabindex]:focus-visible {outline:1px solid var(--quiet);outline-offset:4px}
+#panel[data-page=memory] #inside textarea {display:block;min-height:100px;max-height:42dvh;resize:vertical;font-size:16px;line-height:1.8}
+#panel[data-page=memory] #inside #desk-edit {height:min(38dvh,280px)}
+#panel[data-page=memory] #inside .desk-fold {font-size:13px;padding:4px 0;min-height:28px;color:var(--sub)}
+#panel[data-page=memory] #inside .desk-fold:hover {color:var(--glint)}
+.desk-note .row>:first-child,.desk-count {margin-right:auto}
+.desk-count {font:12px var(--units)}
+.desk-total {margin-top:5px}
+#panel[data-page=memory] #inside .desk-note {padding-block:6px}
 .desk-note label {cursor:pointer;min-height:32px;gap:7px}
 .desk-note .row {padding-top:4px}
 .desk-temp {padding:12px 0;overflow-wrap:anywhere}

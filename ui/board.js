@@ -117,7 +117,7 @@
     return {kind:'notes',label,text};
   }
 
-  let root, label, extra, controls, meter, order, archive, current, replay;
+  let root, label, extra, controls, meter, order, archive, current, replay, full;
   let trail=[],panelRows=[],cursor=0,mask='',lastPaint='',lastMoment='',savedOn='';
   const home=()=>replay||current;
   const day=ms=>{const d=new Date(ms);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')};
@@ -166,7 +166,49 @@
     meter=controls.querySelector('#board-meter');
     extra=document.createElement('div');
     extra.id='board-actions';
-    root.append(controls,extra);
+    full=document.createElement('div');
+    full.id='board-full';
+    full.className='board-full';
+    full.tabIndex=0;
+    full.hidden=true;
+    root.append(controls,extra,full);
+    const collapse=()=>{
+      full.hidden=true;
+      label.setAttribute('aria-expanded','false');
+    };
+    function fit(){
+      const clipped=label.scrollWidth>label.clientWidth+1;
+      if(clipped){
+        label.tabIndex=0;
+        label.setAttribute('role','button');
+        label.setAttribute('aria-controls',full.id);
+        label.setAttribute('aria-expanded',String(!full.hidden));
+        label.title='展开全文';
+      }else{
+        full.hidden=true;
+        label.setAttribute('role','status');
+        for(const k of ['tabindex','aria-expanded','aria-controls'])label.removeAttribute(k);
+        label.title=label.dataset.description||'';
+      }
+    }
+    function toggle(){
+      if(!label.hasAttribute('tabindex'))return;
+      if(!full.hidden)return collapse();
+      full.textContent=label.textContent;full.hidden=false;full.scrollTop=0;
+      label.setAttribute('aria-expanded','true');
+    }
+    new ResizeObserver(fit).observe(label);
+    label.addEventListener('click',toggle);
+    label.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}
+    });
+    document.addEventListener('pointerdown',e=>{
+      if(!full.hidden&&!full.contains(e.target)&&e.target!==label)collapse();
+    });
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!full.hidden){e.preventDefault();collapse();label.focus()}
+    },true);
+    label.addEventListener('linechange',()=>{collapse();fit()});
     root.addEventListener('keydown',e=>{
       if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||Stage.active())return;
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
@@ -190,16 +232,17 @@
     lastPaint=key;
     root.dataset.kind=mask?'busy':item.kind;
     label.textContent=text;
-    label.title=mask?'':kinds[item.kind][0]+(item.label?' · '+item.label:'')+'　'+text;
+    label.dataset.description=mask?'':kinds[item.kind][0]+(item.label?' · '+item.label:'');
     const i=order.indexOf(item.kind);
     meter.innerHTML=order.map((kind,j)=>'<i'+(i===j?' class="on"':'')+'></i>').join('');
     meter.title=(i+1)+' / '+order.length+' · '+kinds[item.kind][0];
     controls.querySelectorAll('button').forEach(b=>b.disabled=!!mask);
     extra.innerHTML=mask?'':actions(item);
     extra.hidden=!extra.childElementCount;
+    label.dispatchEvent(new Event('linechange'));
     if(direction&&!prefs.paused&&prefs.palette!=='mono'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       label.getAnimations().forEach(a=>a.cancel());
-      label.animate([{opacity:.35,transform:'translateX('+direction*5+'px)'},{opacity:1,transform:'none'}],{duration:165,easing:'ease-out'});
+      label.animate([{opacity:.35},{opacity:1}],{duration:165,easing:'ease-out'});
     }
   }
   function refresh(now=new Date(),transientText=''){

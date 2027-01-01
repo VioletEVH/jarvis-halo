@@ -11,7 +11,9 @@
 <link rel="stylesheet" href="overlays.css"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="directory.css">
 <script defer src="selena.js"></script><script defer src="silk.js"></script><script defer src="origin.js"></script><script defer src="constellation.js"></script><script defer src="voice.js"></script><script defer src="symbols.js"></script><script defer src="desk.js"></script><script defer src="panels.js"></script><script defer src="stage.js"></script>
 <script defer src="brief.js"></script><script defer src="instruments.js"></script><script defer src="board.js"></script><script defer src="comms.js"></script><script defer src="recall.js"></script>
-<script defer src="directory.js"></script><script defer src="station.js"></script><script defer src="app.js"></script></head>
+<link rel="stylesheet" href="composer.css"><link rel="stylesheet" href="narrator.css">
+<script defer src="directory.js"></script><script defer src="station.js"></script>
+<script defer src="composer.js"></script><script defer src="narrator.js"></script><script defer src="app.js"></script></head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
 <canvas id="core" aria-label="星环。拖动转向，轻点切换形态，方向键调整，回车切换" tabindex="0" role="button"></canvas>
@@ -50,12 +52,13 @@
   <div id="board"><button class="hello" type="button" data-do="profile" aria-haspopup="dialog" title="个人信息"><svg width="42" height="28" viewBox="0 0 42 28" fill="none" stroke-linecap="round"><path d="M13 8v3M26 7v3" stroke="var(--mint)" stroke-width="3.5"/><path d="M5 14Q18 33 36 12" stroke="url(#arc)" stroke-width="2.7"/><defs><linearGradient id="arc"><stop stop-color="var(--blue)"/><stop offset=".42" stop-color="var(--mint)"/><stop offset="1" stop-color="var(--cream)"/></linearGradient></defs></svg><span id="greet"></span></button></div>
   <div class="quick" id="quick"></div>
   <form id="composer">
-   <div id="fileLabel" hidden></div>
-   <div class="write"><button type="button" data-do="attach" data-icon="plus" aria-label="添加文本文件"></button><textarea id="input" rows="1" maxlength="10000" placeholder="和 Jarvis 说点什么…" aria-label="消息"></textarea>
+   <div id="fileLabel" role="list" aria-label="随本轮发送的附件" hidden></div>
+   <div class="write"><button type="button" data-do="attach" data-icon="plus" aria-label="添加文件或图片" aria-controls="attach-menu" aria-expanded="false"></button><textarea id="input" rows="1" maxlength="32000" placeholder="和 Jarvis 说点什么…" aria-label="消息"></textarea>
     <button type="button" id="mic" data-do="mic" data-icon="mic" aria-label="语音输入"></button><button type="submit" id="send" data-icon="up" aria-label="发送"></button>
    </div>
   </form>
-  <input hidden type="file" id="file" accept=".md,.txt,.json,.csv,.js,.py,.log,.css,.html,.ts">
+  <div id="attach-menu" role="group" aria-label="添加附件" hidden></div>
+  <input hidden type="file" id="file" multiple>
  </div>
 </div>
 <aside class="right" aria-label="信息台" id="feed"></aside>
@@ -63,5 +66,6 @@
 <nav id="mobile"><button data-do="left">工作台</button><button data-do="home" aria-current="true">Jarvis</button><button data-do="right">信息台</button></nav>
 <button data-do="solo" id="leaveSolo" data-icon="unfocus" aria-label="退出沉浸模式" hidden></button>
 <dialog id="panel" aria-labelledby="panelTitle"><div class="dialoghead"><button data-do="back" data-icon="back" aria-label="返回" hidden></button><h2 id="panelTitle"></h2><button data-do="close" aria-label="关闭" data-icon="x" autofocus></button></div><div id="inside"></div></dialog>
+<dialog id="file-preview" aria-label="预览附件"></dialog>
 <div id="note" role="status" hidden></div>
 </body></html>

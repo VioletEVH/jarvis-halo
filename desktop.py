@@ -59,6 +59,8 @@ if _windows:
     _class = _bind(user, "GetClassNameW", c.c_int, w.HWND, w.LPWSTR, c.c_int)
     _show = _bind(user, "ShowWindowAsync", w.BOOL, w.HWND, c.c_int)
     _focus = _bind(user, "SetForegroundWindow", w.BOOL, w.HWND)
+    _position = _bind(user, "SetWindowPos", w.BOOL, w.HWND, w.HWND, c.c_int,
+                      c.c_int, c.c_int, c.c_int, w.UINT)
     try:
         _dwm = _bind(c.WinDLL("dwmapi"), "DwmGetWindowAttribute", w.LONG,
                      w.HWND, w.DWORD, c.POINTER(w.DWORD), w.DWORD)
@@ -121,7 +123,7 @@ _NAMES = {
 }
 
 
-def _app_name(pid):
+def _process_image(pid):
     handle = _open(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
     if not handle:
         return None
@@ -129,10 +131,17 @@ def _app_name(pid):
         path = c.create_unicode_buffer(32768)
         size = w.DWORD(len(path))
         if _query_name(handle, 0, path, c.byref(size)):
-            stem = os.path.splitext(os.path.basename(path.value))[0]
-            return _NAMES.get(stem.casefold(), stem)
+            return path.value
     finally:
         _close(handle)
+    return None
+
+
+def _app_name(pid):
+    path = _process_image(pid)
+    if path:
+        stem = os.path.splitext(os.path.basename(path))[0]
+        return _NAMES.get(stem.casefold(), stem)
     return None
 
 
@@ -142,8 +151,8 @@ def _window_pid(hwnd):
     return pid.value
 
 
-def _is_app_window(hwnd):
-    if not _visible(hwnd) or _named(hwnd) <= 0:
+def _is_app_window(hwnd, *, include_hidden=False):
+    if (not include_hidden and not _visible(hwnd)) or _named(hwnd) <= 0:
         return False
     style = _style(hwnd, -20)  # GWL_EXSTYLE
     if style & 0x08000080:  # WS_EX_NOACTIVATE or WS_EX_TOOLWINDOW
@@ -194,6 +203,32 @@ def _apps():
     return list(groups.values())
 
 
+def _activate(hwnd, pid, *, restore_hidden=False):
+    """Restore first, then ask Windows to activate this exact main window."""
+    if _window_pid(hwnd) != pid or not _is_app_window(hwnd, include_hidden=restore_hidden):
+        return False
+    if _minimized(hwnd):
+        _show(hwnd, 9)  # SW_RESTORE
+    elif restore_hidden and not _visible(hwnd):
+        _show(hwnd, 5)  # SW_SHOW preserves the prior size and position.
+    ready = 0
+    for _ in range(15):
+        if _window_pid(hwnd) != pid:
+            return False
+        if _visible(hwnd) and not _minimized(hwnd):
+            if _foreground() == hwnd:
+                return True
+            if ready in (0, 6):
+                _focus(hwnd)
+            elif ready == 3:
+                # HWND_TOP (never TOPMOST), no resize/move; don't block a
+                # server thread if the application's UI thread isn't pumping.
+                _position(hwnd, 0, 0, 0, 0, 0, 0x4000 | 0x0002 | 0x0001)
+            ready += 1
+        time.sleep(0.025)
+    return _window_pid(hwnd) == pid and _foreground() == hwnd and _visible(hwnd) and not _minimized(hwnd)
+
+
 def focus_app(pid: int) -> bool:
     """Request normal Windows activation; respect foreground-lock restrictions."""
     if not _windows or type(pid) is not int or not 0 < pid <= 0xFFFFFFFF:
@@ -202,17 +237,7 @@ def focus_app(pid: int) -> bool:
         target = next((app for app in _apps() if app["pid"] == pid), None)
         if not target:
             return False
-        hwnd = target["hwnd"]
-        if _window_pid(hwnd) != pid or not _is_app_window(hwnd):
-            return False
-        if _minimized(hwnd):
-            _show(hwnd, 9)  # SW_RESTORE
-        if _foreground() != hwnd:
-            _focus(hwnd)
-        for _ in range(10):
-            if _foreground() == hwnd and not _minimized(hwnd):
-                return True
-            time.sleep(0.02)
+        return _activate(target["hwnd"], pid)
     except OSError:
         pass
     return False

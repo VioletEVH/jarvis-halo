@@ -27,6 +27,7 @@
     clearTimeout(job.timer);
     try {
       if (job.recognition) job.recognition.abort();
+      else if (job.audio) release(job);
       else synth.cancel();
     } catch { /* The underlying service may have already closed. */ }
     voice.onState?.('idle');
@@ -36,6 +37,7 @@
     if (current !== job) return;
     current = null;
     clearTimeout(job.timer);
+    if (job.audio) release(job);
     voice.onState?.('idle');
     if (error) fail(error);
     else if (text) voice.onText?.(text, true);
@@ -87,22 +89,29 @@
   }
 
   const chinese = v => /^(zh|cmn|yue)(-|_|$)/i.test(v.lang);
+  // Unknown providers must be explicitly chosen, including browsers that
+  // mark a named Online voice as local. Never use an implicit browser voice.
+  const localVoice = v => v.localService === true && !/online|在线|\bgoogle\b/i.test(v.name);
   function rank(v) {
-    const language = /^(zh[-_](CN|Hans)|cmn)/i.test(v.lang) ? 0 : chinese(v) ? 4 : 8;
-    return language + (v.default ? 0 : 2) + (v.localService ? 0 : 1);
+    const language = /^(zh[-_](CN|Hans)|cmn)/i.test(v.lang) ? 0 : chinese(v) ? 16 : 32;
+    const natural = /natural|neural|自然|神经/i.test(v.name);
+    const popular = /xiaoxiao|晓晓/i.test(v.name) ? 0 : /yunxi|云希/i.test(v.name) ? 1 : 2;
+    return language + (localVoice(v) ? 0 : 7) + (natural ? popular : 4) + (v.default ? 0 : 1);
   }
   function list() {
     return Array.from(synth?.getVoices() || []).sort((a, b) => rank(a) - rank(b));
   }
+  voice.choices = source => list().filter(v => source === 'local' ? localVoice(v) : !localVoice(v));
+  voice.chinese = chinese;
 
   // Keep each utterance short. Prefer sentence and clause breaks to splitting a word.
-  function phrases(text) {
+  function phrases(text, limit = 82) {
     const parts = [];
     for (const sentence of text.split(/(?<=[。！？!?；;])|(?<=\.)\s+|[\r\n]+/u)) {
       const chars = Array.from(sentence.trim());
       let start = 0;
       while (start < chars.length) {
-        let end = Math.min(start + 64, chars.length);
+        let end = Math.min(start + limit, chars.length);
         if (end < chars.length) {
           for (let i = end; i > start + 20; i--) {
             if (/[，、,：:\s]/u.test(chars[i - 1])) { end = i; break; }
@@ -116,14 +125,76 @@
     return parts;
   }
 
+  function release(job) {
+    job.controller?.abort();
+    job.audio.onended = job.audio.onerror = null;
+    job.audio.pause();
+    job.audio.removeAttribute('src');
+    if (job.url) URL.revokeObjectURL(job.url);
+  }
+
+  function speakService(text, options) {
+    const choice = options.narrator;
+    const parts = [];
+    for (const phrase of phrases(text, 450)) {
+      const prev = parts.at(-1);
+      if (prev && prev.length + phrase.length < 800) parts[parts.length-1] += '\n' + phrase;
+      else parts.push(phrase);
+    }
+    if (!parts.length) return fail('没有可朗读的文字。');
+    const job = {state:'speaking', audio:new Audio(), controller:new AbortController()};
+    const next = async () => {
+      if (current !== job) return;
+      clearTimeout(job.timer);
+      if (!parts.length) return finish(job);
+      try {
+        job.timer = setTimeout(() => finish(job, '合成超时，请检查语音服务。'), 30000);
+        const response = await fetch('/api/narrate', {
+          method:'POST', headers:{'Content-Type':'application/json','X-Jarvis':'1'},
+          signal:job.controller.signal,
+          body:JSON.stringify({voice:choice.id, endpoint:choice.endpoint, allow:true,
+            text:parts.shift(), rate:Math.max(.6,Math.min(1.7,Number(options.rate)||1))})
+        });
+        if (!response.ok || !response.headers.get('Content-Type')?.startsWith('audio/')) {
+          const data = await response.json().catch(() => ({}));
+          return finish(job, data.error || '合成失败，请检查语音服务。');
+        }
+        const blob = await response.blob();
+        if (current !== job) return;
+        clearTimeout(job.timer);
+        if (job.url) URL.revokeObjectURL(job.url);
+        job.audio.src = job.url = URL.createObjectURL(blob);
+        job.timer = setTimeout(() => finish(job, '朗读超时，请重新试听。'), 600000);
+        await job.audio.play();
+      } catch (err) {
+        finish(job, err.name === 'NotAllowedError' ? '浏览器暂停了自动朗读，请点击朗读按钮。' :
+          '语音服务不可用，请检查配置或改用本机音色。');
+      }
+    };
+    job.audio.onended = next;
+    job.audio.onerror = () => finish(job, '音频无法播放，请检查语音服务的 MP3 输出。');
+    current = job;
+    voice.onState?.('speaking');
+    next();
+    return true;
+  }
+
   function speak(text, options = {}) {
     stop();
+    const selectedSource = options.narrator;
+    const speech = String(text ?? '').replace(/[\r\n]+/g, '\n');
+    if (selectedSource?.source === 'service' && selectedSource.allow === true) {
+      return speakService(speech, options);
+    }
     if (!voice.canSpeak) return fail('此浏览器不支持语音朗读。');
-    const parts = phrases(String(text ?? ''));
+    const parts = phrases(speech);
     if (!parts.length) return fail('没有可朗读的文字。');
-    const voices = list();
-    const id = options.voice?.voiceURI || options.voice;
-    const selected = voices.find(v => v.voiceURI === id || v.name === id) || voices.find(chinese);
+    const remote = selectedSource?.source === 'online' && selectedSource.allow === true;
+    const voices = voice.choices(remote ? 'online' : 'local');
+    const id = remote ? selectedSource.id : (options.voice?.voiceURI || options.voice);
+    const selected = voices.find(v => v.voiceURI === id || v.name === id) || (!remote && voices.find(chinese));
+    if (!selected) return fail(remote ? '选中的在线音色暂不可用，请重新选择或改用本机。' :
+      '没有可用的本机中文音色，请在语音设置中选择音色。');
     const rate = Math.max(0.5, Math.min(2, Number(options.rate) || 1));
     const job = { state: 'speaking', index: 0 };
     current = job;
@@ -133,8 +204,8 @@
       if (job.index === parts.length) return finish(job);
       try {
         const line = job.line = new Utterance(parts[job.index++]);
-        line.lang = selected?.lang || 'zh-CN';
-        if (selected) line.voice = selected;
+        line.lang = selected.lang || 'zh-CN';
+        line.voice = selected;
         line.rate = rate;
         line.onend = () => {
           if (current !== job || job.line !== line) return;

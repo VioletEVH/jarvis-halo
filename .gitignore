@@ -4,6 +4,7 @@ __pycache__/
 node_modules/
 *.log
 .venv/
+.local/
 .vscode/
 .idea/
 ui/star*/
