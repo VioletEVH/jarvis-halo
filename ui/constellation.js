@@ -67,6 +67,29 @@ function orbit(a,rx,ry,rot){
  return [x*cos(rot)-y*sin(rot),x*sin(rot)+y*cos(rot)]
 }
 const tracks=[[1.44,.77,-.23],[1.33,.89,.27],[1.93,.56,-.12],[1.04,1.03,-.52],[1.87,1.19,.19]];
+// Rail, starting angle, angular velocity, wake length, spectrum, apparent depth.
+// Opposite drifts keep each ellipse legible even where several paths intersect.
+const pulses=[
+ [3,3.59,.247,.51,1,1], [3,.28,.247,.32,5,.73],
+ [0,5.28,-.174,.37,0,.89], [1,1.91,.212,.42,4,.85],
+ [2,4.28,.139,.26,6,.60], [4,1.91,-.105,.32,5,.53],
+ [1,5.55,.212,.29,1,.56], [0,1.04,-.174,.25,3,.50],
+ [2,1.83,.139,.27,0,.84], [0,3.88,-.174,.33,5,.72]
+];
+const rain=[];
+const ease=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
+// Attenuate motion behind the instrument columns, body, and reading plane.
+// All inputs are in the same local CSS coordinates as the background.
+function clearance(x,y){
+ const col=ease((zone.width*.51-abs(x))/min(108,zone.width*.105));
+ const floor=zone.bottom-Y-(scene==='atlas'?81:32);
+ const bottom=ease((floor-y)/min(57,zone.height*.1));
+ const top=ease((Y+y-zone.top+20)/44);
+ const body=scene==='fleet'?.64:helper==='Selena'?1.13:.92;
+ const r=(x*x/(R*R)+y*y/(T*T))/(body*body);
+ const depth=.085+.915*ease((r-.51)/.63);
+ return (.09+.91*col)*(.045+.955*bottom)*top*depth*(scene==='fleet'?.82:1);
+}
 function distant(colors){
  const c=bg;
  c.setTransform(d,0,0,d,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
@@ -83,18 +106,33 @@ function distant(colors){
   c.beginPath();c.arc(x,y,radius,0,tau);c.fill()
  }
  c.lineWidth=.65;
+ rain.length=0;
+ const spacing=max(19,min(35,zone.width*.029));
  // Fine parallel filaments. Their endpoints show through both instruments.
  for(let i=0;i<145;i++){
   const [a,b,u,l,k,j]=dust[i+2100];
   const x=(a-.5)*w*1.12,y=(b-.8)*h,len=(.22+l*.9)*h;
   const hue=colors[i%7],grad=c.createLinearGradient(x,y,x,y+len);
+  // Retain the actual luminous rails and resample only when they move.
+  // Packet speed, length and wake are fixed per rail; no per-frame jitter.
+  const begin=max(y,zone.top-Y-12),end=min(y+len,zone.bottom-Y+34);
+  const moving=abs(x)<zone.width*.485 && end-begin>min(134,zone.height*.36) &&
+    !rain.some(stream=>abs(stream.x-x)<(abs(x)>R*.64?spacing*.7:spacing*1.55));
+  if(moving){
+   const [phase,depth,speed,size]=dust[3000+i],near=depth*depth;
+   rain.push({x,begin,end,hue,phase,near,width:.95+near*.78,
+    length:min((end-begin)*.38,(39+near*94+size*35)*min(1,h/680)),
+    velocity:(62+near*136+speed*60)*min(1.35,h/710),bits:2+Math.floor(size*4)});
+  }
   grad.addColorStop(0,hue+'00');grad.addColorStop(.4,hue+'8a');grad.addColorStop(.8,hue);grad.addColorStop(1,hue+'00');
   const attenuation=abs(x)>R*1.12?.55:1;
   c.globalAlpha=(.10+k*k*.31)*attenuation;
   c.fillStyle=grad;c.fillRect(x,y,.45+u*.55,len);
-  c.fillStyle=hue;c.fillRect(x,y+len*.71,.75,3+j*14);
-  if(i%4===0)flare(c,x,y+len*.71,1+u,hue,.7*attenuation);
-  if(i%3===1){
+  if(!moving){
+   c.fillStyle=hue;c.fillRect(x,y+len*.71,.75,3+j*14);
+   if(i%4===0)flare(c,x,y+len*.71,1+u,hue,.7*attenuation);
+  }
+  if(!moving&&i%3===1){
    const py=y+len*.42;
    c.globalAlpha=.78*attenuation;c.fillRect(x,py,1.05,2.5);
    c.globalAlpha=.27*attenuation;c.fillRect(x,py+5,1,2+u*10)
@@ -123,7 +161,72 @@ function distant(colors){
  });
  c.globalAlpha=1;dirty=false;
 }
+function dataRain(){
+ for(const stream of rain){
+  const {x,begin,end,hue,phase,near,width,length,velocity,bits}=stream;
+  const span=end-begin+length;
+  const offset=(phase*span+t*velocity)%span;
+  const y=begin+offset;
+  // Fade out over the physical end of the rail. Rings and rain share t,
+  // so pausing, motion reduction and off-screen suspension remain coherent.
+  const gain=(.68+.31*near)*ease(offset/25)*ease((end-y)/39)*Math.pow(clearance(x,y),.69);
+  if(gain<.044)continue;
+  const tail=max(begin,y-length);
+  const gradient=g.createLinearGradient(x,tail,x,y);
+  gradient.addColorStop(0,hue+'00');
+  gradient.addColorStop(.58,hue+'6e');
+  gradient.addColorStop(.93,hue+'d4');
+  gradient.addColorStop(1,'#faffff');
+  g.globalAlpha=gain;g.fillStyle=gradient;
+  g.fillRect(x-.5*width+.41,tail,width,y-tail);
+  if(near>.28){
+   g.globalAlpha=.13*gain;
+   g.fillRect(x-1.8,tail,4.4,y-tail);
+   spot(g,x+.41,y,9+near*4,hue,.51*gain)
+  }
+  // Offset dots visually tie each pulse to its short data train.
+  g.fillStyle=hue;
+  for(let j=0;j<bits;j++){
+   const b=y-11-j*9;
+   if(b<=tail)break;
+   g.globalAlpha=gain*(.72-j*.11);
+   g.fillRect(x+2.9,b,1.13,j%2?5:2);
+  }
+  g.fillStyle='#faffff';g.globalAlpha=gain;g.fillRect(x-.54,y-3.5,1.91,4.8);
+ }
+}
+function arcPulses(colors){
+ const size=max(.59,min(1.2,R/365));
+ for(const [id,phase,speed,span,index,depth] of pulses){
+  if(w<630&&depth<.59)continue;
+  const [a,b,rot]=tracks[id],rx=a*R,ry=b*T;
+  const head=phase+t*speed,tail=head-Math.sign(speed)*span;
+  const [x,y]=orbit(head,rx,ry,rot);
+  const gain=depth*clearance(x,y);
+  if(gain<.035)continue;
+  const [tx,ty]=orbit(tail,rx,ry,rot),tone=colors[index];
+  const trail=g.createLinearGradient(tx,ty,x,y);
+  trail.addColorStop(0,tone+'00');trail.addColorStop(.43,tone+'4e');
+  trail.addColorStop(.83,tone+'c9');trail.addColorStop(.965,tone);
+  trail.addColorStop(1,'#fcffff');
+  g.beginPath();g.ellipse(0,0,rx,ry,rot,tail,head,speed<0);
+  g.strokeStyle=trail;
+  g.lineWidth=size*(1.01+.64*depth);g.globalAlpha=gain;g.stroke();
+  g.lineWidth=4.8*size;g.globalAlpha=.155*gain;g.stroke();
+  g.lineWidth=11*size;g.globalAlpha=.047*gain;g.stroke();
+  flare(g,x,y,size*(1.35+1.27*depth),tone,gain);
+  for(let j=1;j<=3;j++){
+   const [px,py]=orbit(head-Math.sign(speed)*(.025*j+.003*j*j),rx,ry,rot);
+   g.fillStyle=tone;g.globalAlpha=gain*(.93-j*.17);
+   g.fillRect(px-size,py-size,2*size,2*size);
+  }
+ }
+}
 function pinpoints(colors){
+ g.save();
+ dataRain();
+ arcPulses(colors);
+ g.restore();
  const k=min(1,R/320);
  tracks.forEach(([rx,ry,rot],i)=>{
   const a=[3.73,6,2.12,1.28,5.63][i]+t*[.028,-.031,.023,.037,-.014][i];

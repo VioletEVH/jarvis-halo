@@ -6,18 +6,53 @@ function read(name,fallback){try{return JSON.parse(localStorage.getItem('jarvis-
 function save(name,v){try{localStorage.setItem('jarvis-'+name,JSON.stringify(v))}catch{toast('本机保存空间不足，当前更改只在本页保留。')}}
 const prefs={palette:'pearl',form:0,paused:false,rate:1,voice:'',sound:false,chatHours:0,autoretry:false,fold:{},hidden:[], ...read('prefs',{})};
 const savePrefs=()=>save('prefs',prefs);
+// The local profile is never a preference, chat turn, memory or prompt field.
+const profileText={
+ title:'个人信息',privacy:'全部选填。只保存在本机浏览器，不会发给模型。',
+ name:'姓名',titleField:'称谓',age:'年龄',unit:'岁',hobbies:'爱好',experience:'经历',
+ nameHint:'姓名或昵称',hobbiesHint:'比如科幻、音乐、观星',experienceHint:'写下你想留在这里的故事。',
+ save:'保存',saved:'个人信息已保存。',clear:'清空信息',confirm:'确认清空',cancel:'取消',
+ clearHint:'清空个人信息并恢复默认称谓？',cleared:'个人信息已清空。',failure:'本机存储不可用，未能保存更改。',
+ honorifics:{mr:'先生',ms:'女士'},
+ periods:[[5,'夜深了'],[11,'早上好'],[14,'中午好'],[18,'下午好'],[24,'晚上好']],
+ welcome:(period,title)=>period+'，'+title+'。',speaking:'正在朗读。',listening:'我在听。',
+ sample:title=>title+'，我在。今天有什么想聊的？',
+ complete:title=>title+'，回答已完成，可以在工作汇报里查看全文。'
+};
+let profile=read('profile',{});
+function honorific(value=profile.honorific){return profileText.honorifics[value==='ms'?'ms':'mr']}
+function welcome(now,title=honorific()){
+ const period=profileText.periods.find(([end])=>now.getHours()<end)[1];
+ return profileText.welcome(period,title)
+}
+function refreshGreeting(now=new Date()){
+ const label=$('#greet');
+ const text=Voice.state==='speaking'?profileText.speaking:Voice.state==='listening'?profileText.listening:task?task.stage+'…':welcome(now);
+ if(label.textContent!==text)label.textContent=text;
+ if(page==='profile')Panels.preview(now)
+}
+function storeProfile(next){
+ try{
+  if(next)localStorage.setItem('jarvis-profile',JSON.stringify(next));
+  else localStorage.removeItem('jarvis-profile')
+ }catch{return toast(profileText.failure)}
+ profile=next||{};
+ handle('back');
+ refreshGreeting();
+ toast(next?profileText.saved:profileText.cleared)
+}
 const pad=n=>String(n).padStart(2,'0');
 const time=(ms)=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const date=(ms)=>{const d=new Date(ms);return (d.getMonth()+1)+' 月 '+d.getDate()+' 日'};
 const $panel=$('#panel'),inside=$('#inside'),input=$('#input');
 const uid=()=>crypto.randomUUID();
-const titles={answer:'本轮回答',news:'AI 简报',calendar:'今日安排',memory:'本地记忆',weather:'天气',initiative:'主动问候与提醒',settings:'偏好设置',report:'工作汇报',audio:'语音设置',engine:'Codex 对话',tree:'会话树',hardware:'系统状态',modules:'助手模块',apps:'运行应用',story:'阅读简报',history:'会话记录',clear:'删除会话'};
+const titles={answer:'本轮回答',news:'AI 简报',calendar:'今日安排',memory:'本地记忆',weather:'天气',initiative:'主动问候与提醒',settings:'偏好设置',profile:profileText.title,report:'工作汇报',audio:'语音设置',engine:'Codex 对话',tree:'会话树',hardware:'系统状态',modules:'助手模块',apps:'运行应用',story:'阅读简报',history:'会话记录',clear:'删除会话'};
 const btn=(act,label,sym='',arg='',cl='plain')=>`<button type="button" class="${cl}" data-do="${act}" data-arg="${esc(arg)}">${sym?icon(sym,16):''}${esc(label)}</button>`;
 const ib=(act,sym,label,arg='')=>`<button data-do="${act}" title="${esc(label)}" aria-label="${esc(label)}" data-arg="${esc(arg)}">${icon(sym,17)}</button>`;
 const line=(act,sym,title,note='',arg='')=>`<button class="single" data-do="${act}" data-arg="${esc(arg)}">${icon(sym,21)}<span>${esc(title)}<small class="muted">${esc(note)}</small></span>${icon('right',16)}</button>`;
 const inlineIcon=(node,sym,label)=>{node.title=node.ariaLabel=label;node.innerHTML=icon(sym,20)};
 all('[data-icon]').forEach(b=>inlineIcon(b,b.dataset.icon,b.ariaLabel));
-function clock(){const now=new Date();$('#clock').innerHTML=`<b>${time(now)}:${pad(now.getSeconds())}</b><small>${date(now)}　星期${'日一二三四五六'[now.getDay()]}</small>`}
+function clock(){const now=new Date();$('#clock').innerHTML=`<b>${time(now)}:${pad(now.getSeconds())}</b><small>${date(now)}　星期${'日一二三四五六'[now.getDay()]}</small>`;refreshGreeting(now)}
 let noticeTimer;
 function toast(text){const note=$('#note');($panel.open?$panel:document.body).append(note);note.textContent=text;note.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>note.hidden=true,4300)}
 const req=(path,body,signal)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Jarvis':'1'},body:JSON.stringify(body),signal});
@@ -87,8 +122,7 @@ function art(){
  inlineIcon($('#mic'),hearing?'stop':'mic',hearing?'取消语音输入':'语音输入');
  $('#mic').classList.toggle('active',hearing);$('#mic').disabled=!!task;
  inlineIcon($('#send'),task?'stop':'up',task?'停止生成':'发送');
- const h=new Date().getHours(),hello=h<5?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
- $('#greet').textContent=playing?'正在朗读。':hearing?'我在听。':task?task.stage+'…':latest()?.error?'这次回答暂停了。':latest()?'我在，接着说。':hello+'，先生。';
+ refreshGreeting();
  $('#quick').innerHTML=btn('readBrief',playing?'停止朗读':'读份简报',playing?'stop':'volume','','')+btn('calendar','今日安排','calendar','','')+btn('new','新对话','plus','','');
  modules()
 }
@@ -264,7 +298,7 @@ async function ask(question,material=null,greeting=false){
   if(greeting&&r.text&&!r.error)toast(r.text);
   if(!run.stopping){
    if(r.error)ping(r.error);
-   else if(prefs.sound&&Voice.state==='idle')say(r.text.length<330?r.text:'先生，回答已完成，可以在工作汇报里查看全文。')
+   else if(prefs.sound&&Voice.state==='idle')say(r.text.length<330?r.text:profileText.complete(honorific()))
   }
  }
 }
@@ -312,7 +346,9 @@ function hardware(){
 }
 function renderPage(){
  switch(page){
- case 'settings':return `<div class="stack"><h3>显影 UI</h3><div class="swatches">${Object.entries(palettes).map(([id,title])=>`<button data-do="palette" class="choice" data-palette="${id}" data-arg="${id}" aria-pressed="${prefs.palette===id}"><i></i>${title}</button>`).join('')}</div>
+ case 'profile':return Panels.profileForm();
+ case 'settings':return `<div class="stack"><button class="profile-link" data-do="profile">${icon('profile',21)}${profileText.title}<span>${esc(profile.name||'')}${profile.name?' · ':''}${honorific()}</span>${icon('right',16)}</button>
+ <h3>显影 UI</h3><div class="swatches">${Object.entries(palettes).map(([id,title])=>`<button data-do="palette" class="choice" data-palette="${id}" data-arg="${id}" aria-pressed="${prefs.palette===id}"><i></i>${title}</button>`).join('')}</div>
  ${toggle('paused','静止星环',prefs.paused,'仍可拖动转向。选中星环后，按 Home 可回正。')}
  ${toggle('form','收束为星轨',prefs.form,'思考时自动收束，回答结束后回到选定形态。')}
  ${line('modules','grid','工作台布局','选择左侧模块和右侧分区')}${line('initiative','bell','主动问候与提醒','主动聊天、定时简报与日程提醒')}${line('audio','audio','语音设置','音色、语速与播报')}${line('engine','codex','对话与上下文','Codex 连接与会话范围')}</div>`;
@@ -422,7 +458,7 @@ async function handle(action,v,b){
   if(action==='form'&&(task||Voice.state!=='idle'))return toast('回答或语音结束后可以切换形态。');
   const key=action==='form'?'form':'paused';prefs[key]=!prefs[key];savePrefs();art();break;
  case 'sound':if(Voice.state==='speaking')return Voice.stop();prefs.sound=!prefs.sound;savePrefs();art();toast(prefs.sound?'语音播报已开启':'语音播报已关闭');break;
- case 'sample':Voice.stop();say('先生，我在。今天有什么想聊的？');break;
+ case 'sample':Voice.stop();say(profileText.sample(honorific()));break;
  case 'speak':say(getTurn(v)?.text);break;
  case 'readBrief':if(Voice.state==='speaking')Voice.stop();else say(localAnswer('读份简报'),'read');break;
  case 'readStory':say([selectedArticle.title,...selectedArticle.body].join('\n'),'read');break;

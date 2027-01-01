@@ -137,12 +137,12 @@ function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
  if (!(R>0 && T>0)) return;
  const colors = palettes[theme] || palettes.pearl;
  const preview = !!small, compact = R < 235;
- const N = preview ? 68 : compact ? 124 : 188;
- const M = preview ? 8 : compact ? 23 : 46;
+ const N = compact ? 124 : 188;
+ const M = preview ? 30 : compact ? 23 : 46;
  const points = new Float64Array((N+1)*4);
- const density = preview ? 86 : compact ? 550 : 1280;
- const size = preview ? min(1,max(.29,R/135)) : 1;
- const glow = preview ? 1.26 : 1;
+ const density = preview ? 215 : compact ? 550 : 1280;
+ const size = preview ? min(.57,max(.32,R/165)) : 1;
+ const glow = preview ? .76 : 1;
  const ca=cos(az),sa=sin(az),cb=cos(tilt),sb=sin(tilt);
  const tt=t*.23, phase=sin(t*.7);
  const breath=.015*sin(t*.88)+.026*energy;
@@ -158,7 +158,10 @@ function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
    if(amount) g.lineJoin='round';
    const alpha=target ? 1+amount*(target.gain-1) : 1;
    if(alpha < .008) continue;
-   const base=(rotation+.16*sin(tt+off))*(1-f)+f*(-.35+.11*phase);
+   // At satellite scale the nearly edge-on bands would close the centre.
+   // Fan out the same eight folds around a hollow, gently rolling aperture.
+   const base=preview ? rotation*.66+.085*sin(tt+off) :
+    (rotation+.16*sin(tt+off))*(1-f)+f*(-.35+.11*phase);
    const theta=target ? base+amount*(target.roll-base) : base;
    const cs=cos(theta),sn=sin(theta);
    function project(n,x,y,z) {
@@ -177,9 +180,11 @@ function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
     const spin=a*2+off+tt*(i%2?-1:1);
     const r=.926+.042*sin(spin+tt*.15)+breath+.032*energy*cos(a*6+t*3+i);
     const u=(r*x+.027*sin(3*a+tt+off))*(1-f)+f*.916*x;
-    const v=(ratio*y+bend*sin(spin+.38*sin(a+tt))+.042*cos(3*a-tt*.65+i))*(1-f)+f*(.46*y+(i-3.5)*.103);
+    const curl=bend*sin(spin+.38*sin(a+tt))+.042*cos(3*a-tt*.65+i);
+    const v=preview ? (.352+ratio*.54)*y+curl*.89 :
+     (ratio*y+curl)*(1-f)+f*(.46*y+(i-3.5)*.103);
     const z=(.58*y+.135*cos(spin+tt))*(1-f)+f*.72*y;
-    const twist=2*a+off+tt*.91, widthNow=width*(.82+.18*sin(3*a+tt-off));
+    const twist=2*a+off+tt*.91, widthNow=width*(.82+.18*sin(3*a+tt-off))*(preview?1.32:1);
     const dx=widthNow*(x*cos(twist)+.31*sin(a+off))*(1-f)+f*.026*x;
     const dy=widthNow*(.86*y*cos(twist)+.75*sin(a+off+tt)+.27*sin(spin+off))*(1-f)+f*.033;
     const dz=widthNow*(.92*sin(a+off));
@@ -208,9 +213,9 @@ function paint(g, {t=0,az=0,tilt=0,f=0,energy=0,theme='pearl',R,T,
     g.stroke();
     if(edge) {
      g.lineWidth=4*size;g.globalAlpha=.104*strength;g.stroke();
-     if(!preview){g.lineWidth=18;g.globalAlpha=.027*strength;g.stroke()}
-    } else if(!preview && n%7===0) {
-     g.lineWidth=10;g.globalAlpha=.047*strength;g.stroke();
+     g.lineWidth=preview?7:18;g.globalAlpha=(preview?.048:.027)*strength;g.stroke()
+    } else if(n%7===0) {
+     g.lineWidth=preview?3:10;g.globalAlpha=.047*strength;g.stroke();
     }
    }
    g.fillStyle=tone;

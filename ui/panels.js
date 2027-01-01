@@ -17,7 +17,7 @@
     return box;
   };
   const marks = {
-    settings:'sliders', audio:'audio', modules:'grid', engine:'codex', initiative:'bell',
+    settings:'sliders', profile:'profile', audio:'audio', modules:'grid', engine:'codex', initiative:'bell',
     tree:'tree', memory:'memory', hardware:'chip', calendar:'calendar', weather:'cloud',
     apps:'monitor', report:'history', answer:'codex', news:'news', story:'book', clear:'trash'
   };
@@ -59,6 +59,79 @@
     const links = node('div','pane-links');
     root.querySelectorAll('.single').forEach(button => links.append(button));
     root.querySelector('.stack').append(links);
+  }
+  function profileForm(){
+    const t=profileText;
+    return `<form id="profile-form" method="dialog" autocomplete="off">
+      <div class="profile-welcome">
+        <svg viewBox="0 0 92 70" aria-hidden="true" fill="none" stroke-linecap="round">
+          <defs><linearGradient id="profile-arc" x1="0" y1="1" x2="1" y2="0">
+            <stop stop-color="var(--blue)"/><stop offset=".52" stop-color="var(--mint)"/><stop offset="1" stop-color="var(--cream)"/>
+          </linearGradient></defs>
+          <circle cx="46" cy="35" r="28" stroke="url(#profile-arc)" stroke-opacity=".32"/>
+          <path d="M72 20C84 19 89 22 88 26C86 38 21 58 7 50Q-1 44 18 35" stroke="url(#profile-arc)" stroke-width="1.25"/>
+          <path d="M34 36Q47 51 59 32M38 26v2m13-3v2" stroke="url(#profile-arc)" stroke-width="3"/>
+          <circle cx="76" cy="35" r="2.7" fill="var(--cream)"/>
+        </svg>
+        <div><strong id="profile-preview" aria-live="polite"></strong><small>${t.privacy}</small></div>
+      </div>
+      <div class="profile-fields">
+        <label><span>${t.name}</span><input name="name" maxlength="40" placeholder="${t.nameHint}"></label>
+        <label class="profile-age"><span>${t.age}</span><input name="age" type="number" inputmode="numeric" min="0" max="150" step="1" placeholder="—"><small>${t.unit}</small></label>
+      </div>
+      <fieldset><legend>${t.titleField}</legend>
+        ${Object.entries(t.honorifics).map(([key,label])=>`<label><input type="radio" name="honorific" value="${key}">${label}</label>`).join('')}
+      </fieldset>
+      <label><span>${t.hobbies}</span><input name="hobbies" maxlength="160" placeholder="${t.hobbiesHint}"></label>
+      <label class="profile-history"><span>${t.experience}</span><textarea name="experience" rows="4" maxlength="3000" placeholder="${t.experienceHint}"></textarea></label>
+      <div class="profile-buttons">
+        <button type="button" id="profile-clear">${icon('trash',16)}${t.clear}</button>
+        <button class="primary" type="submit">${icon('check',16)}${t.save}</button>
+      </div>
+      <div class="profile-confirm" hidden>
+        <span role="alert">${t.clearHint}</span>
+        <button type="button" id="profile-cancel">${t.cancel}</button>
+        <button type="button" id="profile-remove">${t.confirm}</button>
+      </div>
+    </form>`;
+  }
+  function preview(now=new Date()){
+    const form=document.getElementById('profile-form');
+    if(!form)return;
+    const label=form.querySelector('#profile-preview');
+    const message=welcome(now,honorific(form.elements.honorific.value));
+    if(label.textContent!==message)label.textContent=message;
+  }
+  function editProfile(root){
+    const form=root.querySelector('#profile-form');
+    const fields=form.elements;
+    for(const key of ['name','age','hobbies','experience']){
+      fields[key].value=typeof profile[key]==='string'?profile[key]:'';
+    }
+    fields.honorific.value=profile.honorific==='ms'?'ms':'mr';
+    preview();
+    const confirm=form.querySelector('.profile-confirm');
+    const actions=form.querySelector('.profile-buttons');
+    function clearing(yes){
+      actions.hidden=yes;
+      confirm.hidden=!yes;
+      form.querySelector(yes?'#profile-cancel':'#profile-clear').focus();
+    }
+    form.querySelector('#profile-clear').onclick=()=>clearing(true);
+    form.querySelector('#profile-cancel').onclick=()=>clearing(false);
+    form.querySelector('#profile-remove').onclick=()=>storeProfile(null);
+    form.oninput=()=>{
+      confirm.hidden=true;
+      actions.hidden=false;
+      preview();
+    };
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!confirm.hidden)return;
+      const next={};
+      for(const [key,value] of new FormData(form))next[key]=value.trim();
+      storeProfile(next);
+    };
   }
   function news(root) {
     const rows = root.querySelectorAll('.story');
@@ -221,12 +294,12 @@
     root.querySelector('.desk').prepend(days);
   }
 
-  const decorate = {settings,news,story,report,tree,hardware,audio,weather,calendar};
+  const decorate = {settings,profile:editProfile,news,story,report,tree,hardware,audio,weather,calendar};
   function enhance(page,root) {
     const title = document.getElementById('panelTitle');
     if (title && marks[page]) title.prepend(glyph(marks[page],19));
     root.querySelectorAll('input[type="checkbox"]').forEach(box=>box.setAttribute('role','switch'));
     if (Object.hasOwn(decorate,page)) decorate[page](root);
   }
-  window.Panels = {enhance};
+  window.Panels = {enhance,profileForm,preview};
 })();

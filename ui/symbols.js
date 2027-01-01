@@ -2,6 +2,7 @@
   'use strict';
 
   const symbols = {
+    profile: '<circle cx="12" cy="7.4" r="4"/><path d="M3.5 20.5c.35-4.75 4-6.1 8.5-6.1s8.15 1.35 8.5 6.1"/>',
     sliders: '<path d="M3 5.5h3m4 0h11M3 12h11m4 0h3M3 18.5h5m4 0h9"/><circle cx="8" cy="5.5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18.5" r="2"/>',
     focus: '<path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8m8 0h2.5A2.5 2.5 0 0 1 21 5.5V8m0 8v2.5a2.5 2.5 0 0 1-2.5 2.5H16m-8 0H5.5A2.5 2.5 0 0 1 3 18.5V16"/><circle cx="12" cy="12" r="4"/>',
     unfocus: '<path d="M8 3v3.5A1.5 1.5 0 0 1 6.5 8H3m18 0h-3.5A1.5 1.5 0 0 1 16 6.5V3m0 18v-3.5a1.5 1.5 0 0 1 1.5-1.5H21M3 16h3.5A1.5 1.5 0 0 1 8 17.5V21"/><circle cx="12" cy="12" r="2"/>',

@@ -74,6 +74,61 @@
 #panel .choice[aria-pressed=false] .pane-icon {visibility:hidden}
 #panel .pane-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 19px;margin:12px -10px -8px}
 #panel .pane-links .single small {font-size:12px}
+/* The greeting opens a page in a ruled notebook, with a live salutation. */
+#panel .profile-link {
+  display:grid;grid-template-columns:21px auto minmax(0,1fr) 16px;align-items:center;gap:14px;
+  margin:-5px -10px 18px;padding:9px 10px 14px;position:relative;
+}
+#panel .profile-link::after {content:"";position:absolute;bottom:0;inset-inline:10px;border-bottom:1px solid var(--rule)}
+.profile-link>span {text-align:right;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-link>svg:first-child {color:var(--mint)}
+.profile-link>svg:last-child {color:var(--quiet)}
+#panel[data-page=profile] {--sheet-width:560px;--paper:#141515;border-radius:8px}
+#panel[data-page=profile] .dialoghead {border:0}
+#panel[data-page=profile] #inside {padding-top:4px}
+.profile-welcome {display:flex;align-items:center;gap:18px;padding:10px 0 24px;border-bottom:1px solid var(--rule)}
+.profile-welcome svg {width:82px;margin-left:-4px}
+.profile-welcome strong {display:block;font-size:23px;font-weight:500;letter-spacing:.045em}
+.profile-welcome small {display:block;margin-top:5px;color:var(--sub);font-size:13px;text-wrap:balance}
+.profile-fields {display:grid;grid-template-columns:minmax(0,1fr) 134px;gap:26px}
+#profile-form label,#profile-form fieldset {
+  display:flex;align-items:center;gap:12px;min-width:0;
+  margin:0;border:0;border-bottom:1px solid var(--rule);padding:8px 0;
+}
+#profile-form label>span,#profile-form legend {font-size:14px;color:#bdbdbd;letter-spacing:.08em;min-width:42px}
+#profile-form fieldset {padding-block:0;gap:24px}
+#profile-form legend {float:left;padding:0;margin-right:-12px}
+#profile-form fieldset label {cursor:pointer;border:0;gap:9px;min-height:58px}
+#panel #profile-form :is(input,textarea) {padding:8px 0;border:0;background:none;border-radius:0;outline-offset:0}
+#panel #profile-form input[type=radio] {width:16px;height:16px;accent-color:var(--mint);margin:0;cursor:pointer}
+#profile-form :is(input:not([type=radio]),textarea) {flex:1;min-width:0;line-height:1.7}
+#panel #profile-form :is(input:not([type=radio]),textarea):focus-visible {outline:0}
+#profile-form label:not(:has(input[type=radio])):focus-within {border-color:var(--mint)}
+#profile-form :is(input,textarea)::placeholder {color:#929292}
+#profile-form .profile-age {gap:5px}
+.profile-age small {color:var(--sub)}
+#profile-form .profile-history {align-items:flex-start}
+.profile-history span {padding-top:10px}
+#profile-form textarea {resize:vertical;min-height:88px;max-height:34dvh}
+.profile-buttons,.profile-confirm {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px}
+#profile-form button {min-height:40px}
+#profile-form .primary {padding-inline:23px}
+#profile-clear,#profile-cancel,#profile-remove {font-size:14px;color:var(--sub);padding:6px 10px}
+#profile-clear {margin-left:-10px}
+#profile-remove,#profile-clear:hover {color:var(--red)}
+.profile-confirm {justify-content:flex-end;flex-wrap:wrap}
+.profile-confirm>span {margin-right:auto;font-size:14px}
+@media(max-width:520px){
+  .profile-welcome {padding:6px 0 18px;gap:12px}
+  .profile-welcome svg {width:58px}
+  .profile-welcome strong {font-size:19px}
+  .profile-fields {grid-template-columns:minmax(0,1fr);gap:0}
+  #profile-form label {padding-block:5px}
+  #profile-form .profile-age {gap:12px}
+  #profile-form fieldset label {min-height:52px}
+  #profile-form :is(input,textarea) {font-size:16px}
+  .profile-confirm>span {width:100%}
+}
 #panel[data-page=modules] {--sheet-width:500px}
 #panel[data-page=modules] .setting {padding:11px 0}
 #panel[data-page=modules] #inside h3 {margin:0 0 4px;color:var(--sub);font-size:14px}
