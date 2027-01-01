@@ -35,10 +35,11 @@ def catalog():
 def _load():
     import sherpa_onnx as s
     base = home() / "sherpa-onnx-zipvoice-distill-int8-zh-en-emilia"
+    lexicons = [base / "lexicon.txt", home() / "lexicon-en-us.txt", Path(__file__).with_name("lexicon-tech-en.txt")]
     voice = s.OfflineTtsZipvoiceModelConfig(
         tokens=str(base / "tokens.txt"), encoder=str(base / "encoder.int8.onnx"),
         decoder=str(base / "decoder.int8.onnx"), vocoder=str(home() / "vocos_24khz.onnx"),
-        lexicon=f"{base / 'lexicon.txt'},{home() / 'lexicon-en-us.txt'}")
+        lexicon=",".join(map(str, lexicons)))
     model = s.OfflineTtsModelConfig(zipvoice=voice, num_threads=4, provider="cpu")
     config = s.OfflineTtsConfig(model=model)
     if not config.validate():
@@ -107,6 +108,31 @@ def prepare(text, lang):
     return text if text[-1] in ".!?。！？" else text + ("。" if lang in ("zh", "ja") else ".")
 
 
+class _IncompleteAudio(ValueError):
+    pass
+
+
+def _synthesize(engine, text, config, lang):
+    import numpy as np
+    minimum = max(.25, len(re.findall(r"[\u3400-\u9fff\uac00-\ud7af]", text)) / 7.8)
+    if lang == "en":
+        # A list of names separated by Chinese punctuation can be a single whitespace token.
+        minimum = max(minimum, len(text.split()) / 5.2, len(re.findall("[a-zA-Z]", text)) / 14)
+    for attempt in range(2):
+        if attempt:
+            config.num_steps += 2
+            # ZipVoice can allocate fewer frames than its reference at high speeds.
+            # Retrying at 1.2 * .87 still exceeds normal speed for short phrases.
+            ceiling = .9 if lang in ("zh", "en") else 1.4
+            config.speed = max(.67, min(ceiling, config.speed * .87))
+        output = engine.generate(text, config)
+        x = np.asarray(output.samples, dtype=np.float32)
+        if (output.sample_rate > 0 and x.size >= minimum * output.sample_rate
+                and np.isfinite(x).all() and np.sqrt(np.mean(x*x)) > .004):
+            return x, output.sample_rate
+    raise _IncompleteAudio("这段文字未能生成有效语音，请降低语速或换个音色重试。")
+
+
 def render(name, text, rate, lang="zh"):
     global _engine, _engine_kind
     profile = catalog()
@@ -145,25 +171,15 @@ def render(name, text, rate, lang="zh"):
             g.num_steps, g.silence_scale = 4, 1.0
             g.speed = max(.67, min(rate * (.92 if cross else 1), .98 if cross else 1.2))
 
-        for attempt in range(2):
-            output = _engine.generate(text, g)
-            x = np.asarray(output.samples, dtype=np.float32)
-            seconds = x.size / output.sample_rate
-            minimum = max(.25, len(re.findall(r"[\u3400-\u9fff\uac00-\ud7af]", text)) / 7.8)
-            if lang == "en":
-                minimum = max(minimum, len(text.split()) / 5.2)
-            if seconds >= minimum and np.isfinite(x).all() and np.sqrt(np.mean(x*x)) > .004:
-                break
-            g.num_steps += 2
-            g.speed = max(.67, g.speed * .87)
-        else:
-            raise RuntimeError("Incomplete audio")
+        x, sample_rate = _synthesize(_engine, text, g, lang)
         x *= min(.94 / np.max(abs(x)), .087 / np.sqrt(np.mean(x*x)), 2.0)
         encoder = lameenc.Encoder()
         encoder.set_channels(1)
-        encoder.set_in_sample_rate(output.sample_rate)
+        encoder.set_in_sample_rate(sample_rate)
         encoder.set_bit_rate(96)
         return bytes(encoder.encode((x * 32767).astype("<i2").tobytes()) + encoder.flush())
+    except _IncompleteAudio:
+        raise
     except Exception:
         raise ValueError("离线合成失败，请检查参考音频和原文，或用短句重试。") from None
     finally:

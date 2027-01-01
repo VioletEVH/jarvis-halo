@@ -1,15 +1,44 @@
 """No external speech provider, real credentials or playback required."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
 import sys
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import narrator
+import offline_voice
+
+
+@unittest.skipUnless(find_spec("numpy"), "Run with the optional offline voice environment")
+class OfflineNarration(unittest.TestCase):
+    def test_short_names_recover_at_lower_speed(self):
+        # ZipVoice can return empty samples, silence, or a clipped name at high speed.
+        for first in ([], [0.] * 1500, [.1] * 400):
+            speeds = []
+
+            def generate(text, config):
+                speeds.append(config.speed)
+                samples = first if config.speed >= 1 else [.1] * 1600
+                return SimpleNamespace(samples=samples, sample_rate=1000)
+
+            config = SimpleNamespace(speed=1.2, num_steps=4)
+            samples, rate = offline_voice._synthesize(SimpleNamespace(generate=generate),
+                                                      "OpenAI、Anthropic.", config, "en")
+            self.assertEqual((len(samples), rate), (1600, 1000))
+            self.assertEqual(len(speeds), 2)
+            self.assertEqual(speeds[0], 1.2)
+            self.assertLess(speeds[1], 1)
+
+    def test_persistent_silence_never_becomes_a_successful_clip(self):
+        engine = SimpleNamespace(generate=lambda *_: SimpleNamespace(samples=[], sample_rate=24000))
+        with self.assertRaisesRegex(ValueError, "有效语音"):
+            offline_voice._synthesize(engine, "测试。", SimpleNamespace(speed=.8, num_steps=4), "zh")
 
 
 class LocalVoice(BaseHTTPRequestHandler):

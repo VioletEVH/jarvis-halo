@@ -48,7 +48,7 @@ try {
         'pictures.py', 'select_unread.ps1', 'weather.py', 'workspace.py',
         'ui/index.html', 'ui/app.js', 'ui/style.css', 'ui/brief.json'
     )
-    $files += 'offline_voice.py', 'speech_translation.py'
+    $files += 'offline_voice.py', 'speech_translation.py', 'lexicon-tech-en.txt'
     $html = (Read-GitText show "${commit}:ui/index.html") -join "`n"
     foreach ($m in [regex]::Matches($html, '(?:src|href)=["''](?:\./)?([\w.-]+\.(?:js|css|svg|png|webp))["'']')) {
         $files += 'ui/' + $m.Groups[1].Value

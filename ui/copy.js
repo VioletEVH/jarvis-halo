@@ -739,6 +739,7 @@ window.HaloCopy = {
   "识别服务不支持当前语言，请改用键盘输入": ["Speech recognition doesn’t support this language. Please type instead","この言語での音声認識は利用できません。キーボードで入力してください","이 언어는 음성 인식을 지원하지 않습니다. 키보드로 입력하세요"],
   "本机没有当前语言的音色，请在语音设置中切换音色来源": ["No device voice for this language. Choose another voice source","この言語の音声が端末にありません。別の音声ソースを選んでください","이 언어의 기기 음성이 없습니다. 다른 음성 소스를 선택하세요"],
   "离线合成失败，请检查参考音频和原文，或用短句重试": ["Offline synthesis failed. Check the recording and transcript or try a shorter sentence","音声合成に失敗しました。録音と原文を確認するか、短い文章でお試しください","음성 합성에 실패했습니다. 녹음과 원문을 확인하거나 짧은 문장으로 시도하세요"],
+  "这段文字未能生成有效语音，请降低语速或换个音色重试。": ["Could not produce clear audio for this passage. Try a slower speed or a different voice.","この部分の音声を生成できませんでした。速度を下げるか、別の音声でお試しください。","이 부분의 음성을 생성하지 못했습니다. 속도를 낮추거나 다른 음성으로 다시 시도하세요."],
   "上一段语音仍在合成，请稍后再试": ["Still generating the previous clip. Try again shortly","前の音声を合成中です。しばらくお待ちください","이전 음성을 합성 중입니다. 잠시 후 다시 시도하세요"],
   "仅改变声音，保留屏幕上的原文。": ["Only speech changes. On-screen text stays as written.","音声のみ変わり、画面には原文を表示します。","음성만 변경되며 화면에는 원문이 유지됩니다."],
   "今日小寒": ["Today marks Minor Cold","今日は小寒です","오늘은 소한입니다"],
