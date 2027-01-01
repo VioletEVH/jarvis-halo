@@ -84,6 +84,7 @@
       </fieldset>
       <label><span>${t.hobbies}</span><input name="hobbies" maxlength="160" placeholder="${t.hobbiesHint}"></label>
       <label class="profile-history"><span>${t.experience}</span><textarea name="experience" rows="4" maxlength="3000" placeholder="${t.experienceHint}"></textarea></label>
+      ${Station.profileTools()}
       <div class="profile-buttons">
         <button type="button" id="profile-clear">${icon('trash',16)}${t.clear}</button>
         <button class="primary" type="submit">${icon('check',16)}${t.save}</button>
@@ -119,8 +120,9 @@
     }
     form.querySelector('#profile-clear').onclick=()=>clearing(true);
     form.querySelector('#profile-cancel').onclick=()=>clearing(false);
-    form.querySelector('#profile-remove').onclick=()=>storeProfile(null);
+    form.querySelector('#profile-remove').onclick=()=>Station.writeProfile(null);
     form.oninput=()=>{
+      form.dataset.edited='true';
       confirm.hidden=true;
       actions.hidden=false;
       preview();
@@ -130,7 +132,7 @@
       if(!confirm.hidden)return;
       const next={};
       for(const [key,value] of new FormData(form))next[key]=value.trim();
-      storeProfile(next);
+      Station.writeProfile(next);
     };
   }
   function news(root) {

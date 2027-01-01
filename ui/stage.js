@@ -15,6 +15,7 @@ const poses=[
 ];
 let scene='',index=0,previewReturn='',voiceCue='voice',flash='',timer;
 const name=()=>prefs.assistant==='Selena'?'Selena':'Jarvis';
+const label=id=>id==='Selena'?'赛琳娜':'贾维斯';
 function notice(key,ms=2400){
  clearTimeout(timer);flash=key;
  timer=setTimeout(()=>{flash='';art()},ms);
@@ -39,21 +40,21 @@ function render(){
  $('#exitStage').hidden=!scene;
  $('#exitStage').ariaLabel=isFleet?'退出助手选择':'退出形态图鉴';
  $('#engine').setAttribute('aria-expanded',String(isFleet));
- $('#engine').ariaLabel='切换助手，当前 '+id;
- $('#engine').innerHTML=icon('orbit',17)+id+icon(isFleet?'up':'down',13);
+ $('#engine').ariaLabel='切换助手，当前 '+label(id);
+ $('#engine').innerHTML=icon('orbit',17)+label(id)+icon(isFleet?'up':'down',13);
  $('.brand strong').textContent=id.toUpperCase();
- document.title=id+' · 星环 04';
- $('#mobile [data-do=home]').textContent=id;
- input.placeholder='和 '+id+' 说点什么…';
+ document.title=label(id)+' · 星环 05';
+ $('#mobile [data-do=home]').textContent=label(id);
+ input.placeholder='和'+label(id)+' 说点什么…';
  for(const b of all('#fleet [data-do=choose]')){
   const on=b.dataset.arg===id;
   b.setAttribute('aria-pressed',String(on));
-  b.querySelector('small').textContent=on?'当前助手':(b.dataset.arg==='Selena'?'月光 · 02':'珠光 · 03')
+  b.querySelector('small').textContent=label(b.dataset.arg)+(on?' · 当前助手':'')
  }
- const [,label,help]=poses.find(p=>p[0]===key);
- $('#form').innerHTML=icon('orbit',16)+label;
+ const [,poseName,help]=poses.find(p=>p[0]===key);
+ $('#form').innerHTML=icon('orbit',16)+poseName;
  if(isAtlas){
-  $('#atlas b').textContent=pad(index+1)+'  /  '+pad(poses.length)+'　'+label;
+  $('#atlas b').textContent=pad(index+1)+'  /  '+pad(poses.length)+'　'+poseName;
   $('#atlas small').textContent=help;
  }
  return {scene,helper:id,pose:key}
@@ -112,5 +113,5 @@ function keydown(e){
  }
  return true
 }
-return {name,notice,render,handle,keydown,speech,active:()=>!!scene,reset:()=>{scene='';clearTimeout(timer);flash=''}};
+return {name,label,notice,render,handle,keydown,speech,active:()=>!!scene,reset:()=>{scene='';clearTimeout(timer);flash=''}};
 })();

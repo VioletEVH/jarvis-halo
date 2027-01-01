@@ -18,6 +18,8 @@ from urllib.parse import unquote
 import webbrowser
 
 import brain
+import communications
+import workspace
 import desktop
 import live
 
@@ -33,9 +35,8 @@ except ImportError:
 
 HOST, PORT = "127.0.0.1", 18471
 UI = Path(__file__).resolve().parent / "ui"
-PREVIOUS = {"classic": "01", "star02": "02", "star03": "03"}
-VERSION = "star04"
-STAR_ENTRY = f"/{VERSION}/index.html"
+PREVIOUS = {"classic": "01", "star02": "02", "star03": "03", "star04": "04"}
+VERSION = "star05"
 IDLE_SECONDS = 300
 MIME = {
     ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -59,6 +60,7 @@ class Server(ThreadingHTTPServer):
         self.last_seen = time.monotonic()
         self.lock = threading.Lock()
         self.tasks = {}
+        self.active_sessions = set()
         self.news_lock = threading.Lock()
         self.news_at = float("-inf")
         self.articles = []
@@ -142,7 +144,11 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.partition("?")[0]
         if path == "/api/status":
             self.server.last_seen = time.monotonic()
-            return self._reply({**desktop.snapshot(), "codex": brain.available()})
+            try:
+                channels = communications.snapshot()
+            except (OSError, RuntimeError):
+                channels = {}
+            return self._reply({**desktop.snapshot(), "codex": brain.available(), "communications": channels})
         if found := re.fullmatch(r"/api/icon/([1-9][0-9]{0,9})", path):
             pid = int(found[1])
             if icons and any(app["pid"] == pid for app in desktop.snapshot()["apps"]):
@@ -198,6 +204,21 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, RecursionError):
             return self._reply({"error": "请求格式无效。"}, 400)
         self.server.last_seen = time.monotonic()
+        if self.path in ("/api/agents", "/api/environment", "/api/profile", "/api/communication"):
+            try:
+                if self.path == "/api/profile":
+                    result = workspace.persona(data.get("action"), data)
+                elif self.path == "/api/agents":
+                    result = {"items": brain.catalog()}
+                elif self.path == "/api/environment":
+                    result = workspace.environment(data.get("agent"), data.get("section"))
+                else:
+                    result = communications.open_channel(data.get("channel"), data.get("target"))
+            except (UnicodeError, OSError, TypeError, KeyError, RuntimeError):
+                result = {"error": "无法访问本机资料或客户端，请检查安装和文件权限。"}
+            except ValueError as exc:
+                result = {"error": str(exc) if self.path == "/api/profile" else "无法读取此项。"}
+            return self._reply(result)
         if self.path == "/api/news":
             return self._reply(self.server.news())
         if self.path == "/api/weather":
@@ -230,7 +251,17 @@ class Handler(BaseHTTPRequestHandler):
         assistant = data.get("assistant")
         if assistant is not None and assistant not in ("Selena", "Jarvis"):
             return self._reply({"error": "请选择 Selena 或 Jarvis。"}, 400)
-        self._ask(ident, prompt, assistant)
+        try:
+            route = workspace.conversation(data, brain.catalog())
+        except (UnicodeError, OSError, TypeError, KeyError, json.JSONDecodeError):
+            return self._reply({"error": "无法读取本机的会话关联，请开启新的会话。"}, 409)
+        except ValueError as exc:
+            return self._reply({"error": str(exc)}, 400)
+        if route["resume"]:
+            prompt = data.get("followup", prompt)
+            if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 64000:
+                return self._reply({"error": "续接内容过长。"}, 400)
+        self._ask(ident, prompt, assistant or "Jarvis", route)
 
     def _watch(self, cancel):
         # A browser may close the page without sending /cancel during a long turn.
@@ -243,10 +274,15 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             cancel.set()
 
-    def _ask(self, ident, prompt, assistant=None):
+    def _ask(self, ident, prompt, assistant, route):
+        session = route["session"]
         cancel = threading.Event()
         with self.server.lock:
             admitted = ident not in self.server.tasks and len(self.server.tasks) < 3
+            if admitted and session:
+                admitted = session not in self.server.active_sessions
+                if admitted:
+                    self.server.active_sessions.add(session)
             if admitted:
                 self.server.tasks[ident] = cancel
         if not admitted:
@@ -260,12 +296,24 @@ class Handler(BaseHTTPRequestHandler):
             self._headers(200, "application/x-ndjson; charset=utf-8")
             threading.Thread(target=self._watch, args=(cancel,), daemon=True).start()
             try:
-                stream = brain.stream(prompt, cancel) if assistant is None else brain.stream(prompt, cancel, assistant)
+                emit({"resumed": bool(route["resume"]), "native": bool(route["session"])})
+                current = route["resume"]
+                answered = failed = False
+                stream = brain.stream(prompt, cancel, assistant, **route)
                 with contextlib.closing(stream) as records:
                     for item in records:
                         if cancel.is_set():
                             break
+                        if item.get("thread"):
+                            current = item["thread"]
+                        answered |= bool(item.get("delta"))
+                        failed |= bool(item.get("error"))
                         emit(item)
+                if answered and not failed and not cancel.is_set():
+                    try:
+                        workspace.remember(route, ident, current)
+                    except OSError:
+                        emit({"stage": "会话索引写入失败，下一轮将从本机摘要继续"})
             except Exception:
                 if not cancel.is_set():
                     emit({"error": "本次回答中断，请稍后重试。", "retry": True})
@@ -277,6 +325,7 @@ class Handler(BaseHTTPRequestHandler):
             with self.server.lock:
                 self.server.last_seen = time.monotonic()
                 self.server.tasks.pop(ident, None)
+                self.server.active_sessions.discard(session)
 
 
 def _probe_ui(port, path):
@@ -296,13 +345,11 @@ def _probe_ui(port, path):
 def _running_entry(port):
     version = _probe_ui(port, "/")
     if version == VERSION:
-        return "/"
+        return f"/{VERSION}/index.html"
     if version in PREVIOUS:
-        if _probe_ui(port, STAR_ENTRY):
-            return STAR_ENTRY
         raise RuntimeError(
-            f"星环 {PREVIOUS[version]} 正在运行，但这份副本缺少 ui\\star04\\index.html。\n"
-            "请先保存草稿，再关闭所有 Jarvis 窗口，等任务结束并空闲 5 分钟后重新启动星环 04。"
+            f"星环 {PREVIOUS[version]} 正在运行。星环 05 的人设与客户端服务需要新版程序。\n"
+            "请先保存草稿，关闭星环窗口，等任务结束并空闲 5 分钟后重新启动星环 05。"
         )
     raise RuntimeError(f"无法启动本机服务，请检查端口 {port} 是否被其他程序占用。")
 
@@ -334,7 +381,7 @@ def main():
         except RuntimeError as exc:
             if os.name == "nt" and not args.serve:
                 import ctypes
-                ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 04", 16)
+                ctypes.windll.user32.MessageBoxW(None, str(exc), "Jarvis · 星环 05", 16)
             elif sys.stderr:
                 print(str(exc), file=sys.stderr)
             raise SystemExit(1) from None
@@ -343,7 +390,7 @@ def main():
         return
     with server:
         if not args.serve:
-            _open_app(server.origin + "/")
+            _open_app(server.origin + f"/{VERSION}/index.html")
         with contextlib.suppress(KeyboardInterrupt):
             server.run()
 

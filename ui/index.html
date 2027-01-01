@@ -2,13 +2,14 @@
 <html lang="zh-CN" data-palette="pearl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#141414">
-<title>Jarvis · 星环 04</title>
+<title>Jarvis · 星环 05</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="screen.css"><link rel="stylesheet" href="instruments.css"><link rel="stylesheet" href="brief.css">
 <link rel="stylesheet" href="stage.css"><link rel="stylesheet" href="panels.css">
+<link rel="stylesheet" href="station.css"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="comms.css">
 <script defer src="selena.js"></script><script defer src="silk.js"></script><script defer src="origin.js"></script><script defer src="constellation.js"></script><script defer src="voice.js"></script><script defer src="symbols.js"></script><script defer src="desk.js"></script><script defer src="panels.js"></script><script defer src="stage.js"></script>
-<script defer src="brief.js"></script><script defer src="instruments.js"></script><script defer src="app.js"></script></head>
+<script defer src="brief.js"></script><script defer src="instruments.js"></script><script defer src="board.js"></script><script defer src="comms.js"></script><script defer src="recall.js"></script><script defer src="station.js"></script><script defer src="app.js"></script></head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
 <canvas id="core" aria-label="星环。拖动转向，轻点切换形态，方向键调整，回车切换" tabindex="0" role="button"></canvas>
@@ -29,11 +30,11 @@
  <div class="space" id="sky">
   <div class="axis" aria-hidden="true"></div><div class="axis rightaxis" aria-hidden="true"></div>
   <div id="fleet" role="group" aria-label="切换助手" hidden>
-   <button class="satellite sel" data-do="choose" data-arg="Selena"><i></i><b>SELENA</b><small>月光</small></button>
-   <button class="satellite jar" data-do="choose" data-arg="Jarvis"><i></i><b>JARVIS</b><small>珠光</small></button>
+   <button class="satellite sel" data-do="choose" data-arg="Selena"><i></i><b>SELENA</b><small>赛琳娜</small></button>
+   <button class="satellite jar" data-do="choose" data-arg="Jarvis"><i></i><b>JARVIS</b><small>贾维斯</small></button>
    <button class="satellite muse" data-do="gallery"><img src="muse.svg" alt=""><b>形态图鉴</b></button>
    <button class="satellite echo" data-do="audio"><img src="echo.svg" alt=""><b>语音设置</b></button>
-   <button class="originLabel" data-do="assistants" title="回到当前助手"><small>N E B U L A</small>原初星云</button>
+   <button class="originLabel" data-do="assistants" title="回到当前助手"><b>ORIGIN</b></button>
   </div>
   <div id="atlas" hidden>
    <button data-do="previousPose" data-icon="back" aria-label="上一种形态"></button>
@@ -44,7 +45,7 @@
   <div class="spacefoot"><button data-do="form" id="form"></button><button data-do="gallery" id="gallery">形态图鉴</button><button data-do="pause" id="pause"></button></div>
  </div>
  <div class="interact">
-  <button class="hello" type="button" data-do="profile" aria-haspopup="dialog" title="个人信息"><svg width="42" height="28" viewBox="0 0 42 28" fill="none" stroke-linecap="round"><path d="M13 8v3M26 7v3" stroke="var(--mint)" stroke-width="3.5"/><path d="M5 14Q18 33 36 12" stroke="url(#arc)" stroke-width="2.7"/><defs><linearGradient id="arc"><stop stop-color="var(--blue)"/><stop offset=".42" stop-color="var(--mint)"/><stop offset="1" stop-color="var(--cream)"/></linearGradient></defs></svg><span id="greet"></span></button>
+  <div id="board"><button class="hello" type="button" data-do="profile" aria-haspopup="dialog" title="个人信息"><svg width="42" height="28" viewBox="0 0 42 28" fill="none" stroke-linecap="round"><path d="M13 8v3M26 7v3" stroke="var(--mint)" stroke-width="3.5"/><path d="M5 14Q18 33 36 12" stroke="url(#arc)" stroke-width="2.7"/><defs><linearGradient id="arc"><stop stop-color="var(--blue)"/><stop offset=".42" stop-color="var(--mint)"/><stop offset="1" stop-color="var(--cream)"/></linearGradient></defs></svg><span id="greet"></span></button></div>
   <div class="quick" id="quick"></div>
   <form id="composer">
    <div id="fileLabel" hidden></div>

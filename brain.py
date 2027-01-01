@@ -1,58 +1,50 @@
-"""Jarvis → local Codex app-server, one isolated text-only turn per request.
-
-Only the CLI handles the configured account. No shell, account-file access,
-conversation store, or forwarding of app-server diagnostics to the browser.
-"""
+"""Local, text-only CLI turns. Only the chosen CLI owns credentials and history."""
 import json
 import os
 from pathlib import Path
 import queue
 import re
-import shutil
 import subprocess
+import tempfile
 import threading
 import time
+import uuid
+
+from connectors import NO_WINDOW, catalog, claude_command, codex_command, dsh_command, executable
 
 
-def _executable():
-    direct = shutil.which("codex.exe" if os.name == "nt" else "codex")
-    if direct:
-        return direct
-    # npm's Windows shim is a .cmd file. Spawn the actual vendor binary so
-    # a cancelled request cannot leave a node/cmd process attached to stdio.
-    if os.name == "nt" and os.getenv("APPDATA"):
-        npm = Path(os.environ["APPDATA"]) / "npm/node_modules/@openai"
-        for base in (npm / "codex/node_modules/@openai", npm):
-            for binary in base.glob("codex-win32-*/vendor/*/bin/codex.exe"):
-                if binary.is_file():
-                    return str(binary)
-    return None
+_NAMES = {"codex": "Codex", "claude": "Claude Code", "dsh": "DSH"}
 
 
 def available() -> bool:
     """Local executable detected; account access is verified only on a real turn."""
-    return bool(_executable())
+    return bool(executable("codex"))
 
 
 def _error(text, retry=True):
     return {"error": text, "retry": retry}
 
 
-def _translate(detail):
+def _translate(detail, agent="codex"):
     # Use the provider's detail only for classification, never as display text.
     msg = json.dumps(detail, ensure_ascii=False).lower()
+    name = _NAMES[agent]
+    if re.search(r"session.{0,60}(not found|does not exist|unknown|not exist)|no conversation found|thread not found|no rollout|unknown session", msg):
+        return _error(f"{name} 找不到这段原生会话。请重建关联或新开会话。", False)
+    if agent == "dsh" and re.search(r"missing_credential|no api key|deepseek_api_key", msg):
+        return _error("DSH 命令行未获取到密钥。请设置 DEEPSEEK_API_KEY 后重新启动看板。", False)
     if re.search(r"余额不足|欠费|insufficient[_ -](?:balance|funds|credit)|balance is too low|out of credits|credit balance is too low", msg):
         return _error("模型服务账户余额不足，本次回答已暂停。请补充余额后重试。", False)
     if re.search(r"contextwindowexceeded|context[_ -]length|context window|too many tokens|上下文过长", msg):
         return _error("这段对话超出了模型能读取的长度。请精简内容或开启新对话。", False)
     if re.search(r"usagelimitexceeded|insufficient_quota|quota exceeded|usage limit|额度用尽|配额不足", msg):
         return _error("当前账户的模型用量已达上限。请检查服务额度或等额度恢复。", False)
-    if re.search(r"\b401\b|unauthorized|unauthenticated|invalid_api_key|login required|not logged in|authentication failed", msg):
-        return _error("Codex 当前无法验证账户。请在 Codex 中检查登录状态和服务设置。", False)
+    if re.search(r"\b401\b|unauthorized|unauthenticated|invalid[_ -]api[_ -]key|login required|not logged in|authentication", msg):
+        return _error(f"{name} 当前无法验证账户。请检查登录状态和服务设置。", False)
     if re.search(r"\b403\b|forbidden|access denied|permission denied", msg):
         return _error("当前账户或服务策略不允许这次请求。请检查模型访问权限。", False)
-    if re.search(r"model_not_found|modelnotfound|unsupported model|model is not supported|unknown model", msg):
-        return _error("当前模型不可用。请在 Codex 中选择可用模型。", False)
+    if re.search(r"model_not_found|modelnotfound|unsupported model|model is not supported|unknown model|issue with the selected model|invalid model", msg):
+        return _error(f"{name} 无法使用当前模型。请切换模型或检查访问权限。", False)
     if re.search(r"\b429\b|rate[_ -]?limit|too many requests", msg):
         return _error("模型服务当前请求过多，请稍后重试。")
     if re.search(r"\b50[0234]\b|upstream|overloaded|serveroverloaded|bad gateway", msg):
@@ -61,7 +53,7 @@ def _translate(detail):
         return _error("连接模型服务时中断或超时。请检查网络后重试。")
     if "isolateddynamictools" in msg or "isolated dynamic tools" in msg:
         return _error("当前 Codex 不支持独立文本会话，请升级 Codex 后再试。", False)
-    return _error("Codex 未能完成本次回答。请重试，或在 Codex 中检查模型服务。")
+    return _error(f"{name} 未能完成本次回答。请重试或检查模型服务。")
 
 
 _HELLO = {
@@ -84,15 +76,14 @@ _START = {
 }
 
 
-def _isolated(result):
+def _isolated(result, persistent):
     sandbox = result.get("sandbox") or {}
     return (
-        result.get("isolatedDynamicTools") is True
-        and (result.get("thread") or {}).get("ephemeral") is True
+        (result.get("thread") or {}).get("ephemeral") is (not persistent)
         and result.get("approvalPolicy") == "never"
         and sandbox.get("type") == "readOnly"
         and not sandbox.get("networkAccess")
-        and not result.get("instructionSources")
+        and (persistent or (result.get("isolatedDynamicTools") is True and not result.get("instructionSources")))
     )
 
 
@@ -136,38 +127,28 @@ def _finish(proc, thread_id, turn_id):
         proc.wait()
 
 
-def stream(prompt: str, cancel: threading.Event, assistant: str = "Jarvis"):
-    """Yield stage, delta, usage and safe error records. Cancellation is silent."""
-    if cancel.is_set():
-        return
-    if not isinstance(prompt, str) or not prompt.strip():
-        yield _error("请先输入要问的内容。", False)
-        return
-    exe = _executable()
-    if not exe:
-        yield _error("本机未找到 Codex 命令行程序，请安装并登录后再试。", False)
-        return
-
+def _codex(exe, cwd, scratch, prompt, cancel, instructions, model, persistent, resume):
     proc = thread_id = turn_id = None
     sent = set()
-    yield {"stage": "正在连接 Codex"}
-    if cancel.is_set():
-        return
     try:
+        args, disabled_servers = codex_command(exe, persistent, scratch)
+        if cancel.is_set():
+            return
         proc = subprocess.Popen(
-            [exe, "app-server", "--stdio", "--disable", "hooks",
-             "--disable", "apps", "--disable", "plugins"],
-            cwd=Path(__file__).resolve().parent, stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            args, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, creationflags=NO_WINDOW,
         )
         inbox = queue.Queue()
         threading.Thread(target=_reader, args=(proc.stdout, inbox), daemon=True).start()
-        name = "Selena" if assistant == "Selena" else "Jarvis"
-        voice = ("用温和、好奇的口吻，留意细节，自然地回应。"
-                 if name == "Selena" else "沉着、利落，先给结论，必要时给出下一步。")
-        start = {**_START, "baseInstructions": _START["baseInstructions"].replace("Jarvis", name),
-                 "developerInstructions": _START["developerInstructions"] + voice}
+        start = {**_START, **instructions}
+        if persistent:
+            del start["isolatedDynamicTools"], start["dynamicTools"]
+            start["ephemeral"] = False
+        if model:
+            start["model"] = model
+        if resume:
+            del start["ephemeral"], start["environments"]
+            start.update(threadId=resume, excludeTurns=True)
         _send(proc, "initialize", _HELLO, 0)
         deadline = time.monotonic() + 25
         while not cancel.is_set():
@@ -196,18 +177,35 @@ def stream(prompt: str, cancel: threading.Event, assistant: str = "Jarvis"):
             result = packet.get("result") or {}
             if ident == 0:
                 _send(proc, "initialized", {})
-                _send(proc, "thread/start", start, 1)
+                _send(proc, "thread/resume" if resume else "thread/start", start, 1)
                 continue
             if ident == 1:
-                if not _isolated(result):
+                if not _isolated(result, persistent):
                     yield _error("Codex 未能建立独立的只读会话，问题尚未发送。请检查本机版本。", False)
                     return
                 thread_id = result["thread"]["id"]
+                if resume and thread_id != resume:
+                    yield _error("Codex 未能续接原会话，问题尚未发送。请重建关联。", False)
+                    return
+                if persistent:
+                    _send(proc, "mcpServerStatus/list", {"threadId": thread_id, "limit": 100}, 4)
+                    continue
+            if ident == 4:
+                if result.get("nextCursor") or any(
+                    server.get("name") not in disabled_servers or server.get("tools")
+                    or server.get("resources") or server.get("resourceTemplates")
+                    or server.get("runtimeStatus") != "disabled" or server.get("serverInfo")
+                    for server in result["data"]
+                ):
+                    yield _error("Codex 原生会话仍有外部工具连接。请使用临时问答。", False)
+                    return
+                yield {"thread": thread_id}
+            if ident in (1, 4):
                 yield {"stage": "正在提交问题"}
                 if cancel.is_set():
                     return
                 _send(proc, "turn/start", {
-                    "threadId": thread_id, "effort": "low",
+                    "threadId": thread_id, "effort": "low", "environments": [],
                     "input": [{"type": "text", "text": prompt}],
                 }, 2)
                 deadline = time.monotonic() + 180
@@ -240,9 +238,10 @@ def stream(prompt: str, cancel: threading.Event, assistant: str = "Jarvis"):
                 if item.get("type") == "agentMessage" and item.get("text") and item["id"] not in sent:
                     sent.add(item["id"])
                     yield {"delta": item["text"]}
-            elif method == "thread/tokenUsage/updated":
+            elif method == "thread/tokenUsage/updated" and turn_id:
+                # Resuming a thread can replay the previous turn's usage.
                 usage = params.get("tokenUsage") or {}
-                total = usage.get("total") or {}
+                total = usage.get("last") or usage.get("total") or {}
                 if "inputTokens" in total and "outputTokens" in total:
                     yield {"usage": {
                         "input": total["inputTokens"], "output": total["outputTokens"],
@@ -261,3 +260,167 @@ def stream(prompt: str, cancel: threading.Event, assistant: str = "Jarvis"):
     finally:
         if proc is not None:
             _finish(proc, thread_id, turn_id)
+
+
+def _usage(data, window=None):
+    if "input_tokens" in data:
+        count = sum(data.get(key) or 0 for key in
+                    ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        out = data.get("output_tokens")
+    else:
+        count, out = data.get("inputTokens"), data.get("outputTokens")
+    if isinstance(count, int) and isinstance(out, int):
+        yield {"usage": {"input": count, "output": out, "window": window}}
+
+
+def _thread_ok(agent, ident):
+    if not isinstance(ident, str):
+        return False
+    prefix = "session-" if agent == "dsh" else ""
+    return bool(re.fullmatch(prefix + r"[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}", ident, re.I))
+
+
+def _input(proc, prompt):
+    try:
+        with proc.stdin:
+            proc.stdin.write(prompt.encode("utf-8"))
+    except OSError:
+        pass
+
+
+def _cli(agent, args, env, cwd, prompt, cancel, persistent, expected):
+    """Claude streams token deltas; DSH commits one text event per step."""
+    proc = subprocess.Popen(args, env=env, cwd=cwd, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            creationflags=NO_WINDOW)
+    inbox = queue.Queue()
+    try:
+        threading.Thread(target=_reader, args=(proc.stdout, inbox), daemon=True).start()
+        threading.Thread(target=_input, args=(proc, prompt), daemon=True).start()
+        deadline = time.monotonic() + 180
+        sent = initialized = False
+        while not cancel.is_set():
+            if time.monotonic() > deadline:
+                yield _error(f"等待 {_NAMES[agent]} 响应超时，本次请求已停止。")
+                return
+            try:
+                event = inbox.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if cancel.is_set():
+                return
+            if event is None:
+                yield _error(f"{_NAMES[agent]} 已断开连接。请检查版本、登录状态和模型设置。")
+                return
+            kind = event.get("type")
+            if kind == "error":
+                yield _translate(event, agent)
+                return
+            if kind in ("tool_call", "tool_result"):
+                yield _error("这次请求超出文字问答范围，已停止。", False)
+                return
+            if (kind == "system" and event.get("subtype") == "init") or kind == "session":
+                ident = event.get("session_id") or event.get("sessionId")
+                if event.get("tools") or event.get("mcp_servers"):
+                    yield _error("未能隔离外部工具，本次问答已停止。", False)
+                    return
+                if persistent:
+                    if not _thread_ok(agent, ident) or (expected and expected != ident):
+                        yield _error("无法确认原生会话编号。请重建会话关联。", False)
+                        return
+                    yield {"thread": ident}
+                initialized = True
+                yield {"stage": "正在思考"}
+                continue
+
+            text = ""
+            if agent == "claude":
+                if kind == "stream_event":
+                    delta = event["event"].get("delta") or {}
+                    if delta.get("type") == "text_delta":
+                        text = delta.get("text")
+                elif kind == "assistant" and event.get("error"):
+                    yield _translate(event, agent)
+                    return
+                elif kind == "result":
+                    if event.get("is_error") or event.get("subtype") != "success":
+                        yield _translate(event, agent)
+                        return
+                    models = event.get("modelUsage") or {}
+                    window = next((m.get("contextWindow") for m in models.values() if m.get("contextWindow")), None)
+                    yield from _usage(event.get("usage") or {}, window)
+                    if not sent:
+                        text = event.get("result")
+            elif kind == "status":
+                reason = event.get("reason") or {}
+                if reason.get("kind") == "error" or reason.get("error"):
+                    yield _translate(reason, agent)
+                    return
+                yield from _usage(event.get("usage") or {})
+            elif kind == "text" or (kind == "final" and not sent):
+                text = event.get("text")
+
+            if text and isinstance(text, str) and initialized:
+                sent = True
+                yield {"delta": text}
+            if kind in ("result", "final"):
+                if not sent:
+                    yield _error(f"{_NAMES[agent]} 没有返回文字，请换个说法或重试。")
+                return
+    finally:
+        if cancel.is_set() and proc.poll() is None:
+            proc.kill()
+        _finish(proc, None, None)
+
+
+def stream(prompt, cancel, assistant="Jarvis", agent="codex", model="", session="", resume=""):
+    """Yield stage/thread/delta/usage/error. An empty session is a temporary turn."""
+    if cancel.is_set():
+        return
+    if not isinstance(prompt, str) or not prompt.strip():
+        yield _error("请先输入要问的内容。", False)
+        return
+    entry = next((row for row in catalog() if row["id"] == agent), None)
+    if not entry or (model and model not in entry["models"]):
+        yield _error("请选择当前可用的客户端和模型。", False)
+        return
+    persistent = bool(session)
+    if resume and (not persistent or not _thread_ok(agent, resume)):
+        yield _error("原生会话编号无效，请重建关联。", False)
+        return
+    exe = executable(agent)
+    if not exe:
+        yield _error(f"本机未找到 {_NAMES[agent]} 命令行程序，请安装并登录后再试。", False)
+        return
+    yield {"stage": f"正在连接 {_NAMES[agent]}"}
+    if cancel.is_set():
+        return
+    name = "Selena" if assistant == "Selena" else "Jarvis"
+    voice = ("用温和、好奇的口吻，留意细节，自然地回应。"
+             if name == "Selena" else "沉着、利落，先给结论，必要时给出下一步。")
+    instructions = dict(baseInstructions=_START["baseInstructions"].replace("Jarvis", name),
+                        developerInstructions=_START["developerInstructions"] + voice)
+    try:
+        with tempfile.TemporaryDirectory(prefix="jarvis-", ignore_cleanup_errors=True) as temp:
+            scratch = cwd = Path(temp).resolve()
+            if persistent:
+                base = Path(os.getenv("JARVIS_DATA_DIR") or
+                            Path(os.getenv("LOCALAPPDATA") or Path.home() / ".local/share") / "JarvisHalo")
+                cwd = base / "chat"
+                cwd.mkdir(parents=True, exist_ok=True)
+            if agent == "codex":
+                yield from _codex(exe, cwd, scratch, prompt, cancel, instructions, model, persistent, resume)
+                return
+            system = "\n".join(instructions.values())
+            expected, env = resume, None
+            if agent == "claude":
+                if persistent and not resume:
+                    expected = str(uuid.uuid4())
+                args = claude_command(exe, system, model, expected, resume)
+            else:
+                args, env = dsh_command(exe, system, model, persistent, resume, scratch)
+            if not cancel.is_set():
+                yield from _cli(agent, args, env, cwd, prompt, cancel, persistent, expected)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
+        if not cancel.is_set():
+            yield _error(f"{_NAMES[agent]} 连接异常，请检查版本和登录状态后重试。")

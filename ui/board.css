@@ -1,0 +1,117 @@
+/* The smile, spoken line and hand-operated index share the same baselines. */
+#board {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:0 8px;
+  width:min(100%,480px);
+  margin:0 auto;
+  text-shadow:0 1px 6px #000;
+}
+#board .board-words {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-width:0;line-height:1.55;letter-spacing:.04em;
+  font-size:clamp(16px,1.12vw,20px);
+}
+#board .hello {display:flex;flex:none;margin:0;min-width:33px;min-height:34px}
+#board .hello svg {width:28px}
+#board #greet {min-width:0;overflow-wrap:anywhere;text-wrap:pretty;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#board:is([data-kind=time],[data-kind=busy]) .board-words {padding-left:min(5vw,88px)}
+#board:not([data-kind=time],[data-kind=busy]) .board-words {font-size:15px;letter-spacing:.02em}
+#board .board-controls {display:flex;grid-column:2;align-self:end;align-items:center;color:#adb1b6;filter:drop-shadow(0 1px 5px #000)}
+#board:has(#board-actions:not([hidden])) .board-words {grid-column:1/-1}
+#board:has(#board-actions:not([hidden])) .board-controls {grid-row:2}
+#board .board-controls button {width:31px;height:33px;border-radius:50%}
+#board .board-controls button:is(:hover,:focus-visible):not(:disabled) {background:#ffffff0d;color:var(--mint)}
+#board [data-do="board:history"] {margin-left:8px}
+#board [data-do="board:next"] svg {transform:rotate(180deg)}
+#board [data-do="board:history"] svg {width:18px;height:18px}
+#board-meter {display:flex;align-items:center;justify-content:center;gap:4px;height:29px}
+#board-meter i {width:1.5px;height:4px;border-radius:2px;background:#85878a}
+#board-meter .on {height:12px;background:var(--mint)}
+#board[data-kind=busy] #board-meter {opacity:.36}
+#board-actions {
+  grid-column:1;grid-row:2;display:flex;align-items:center;justify-content:center;
+  margin-top:2px;gap:12px;min-width:0;font-size:13px;color:#c7c9cc;
+}
+#board-actions button {padding:5px 9px;min-height:32px;white-space:nowrap;gap:6px}
+#board-actions small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#b5b7bb}
+#board-actions :is([data-do="board:accept"],[data-do="board:read"],[data-do="board:live"]) {color:var(--mint)}
+#board-actions svg {height:14px;width:14px}
+[data-paused=true] #board * {transition:none}
+@media (max-width:1200px) {
+  #board {gap:0 1px}
+  #board:is([data-kind=time],[data-kind=busy]) .board-words {padding-left:0}
+}
+@media (max-width:560px){
+  #board {width:100%}
+  #board .board-controls button {width:34px;height:40px}
+  #board [data-do="board:history"] {margin-left:0}
+  #board .board-words {font-size:15px;gap:3px;letter-spacing:0}
+  #board .hello svg {width:24px}
+  #board #greet {-webkit-line-clamp:3}
+  #board-meter {gap:3px}
+  #board-actions {gap:4px;margin:0}
+  #board-actions button {min-height:40px;padding-inline:6px}
+  #board-actions small {font-size:11px}
+  #board-actions [data-do="board:skip"] svg {display:none}
+  #board-actions [data-do="board:live"] svg {display:none}
+}
+@media (max-width:360px){
+  #board-meter {display:none}
+  #board .board-words {font-size:14px}
+  #board-actions button {padding-inline:4px}
+  #board-actions [data-do="board:accept"] svg {display:none}
+}
+@media (max-height:440px){
+  #board .board-controls button,#board .hello,#board-actions button {height:30px;min-height:30px}
+  #board #greet {-webkit-line-clamp:1}
+}
+
+/* History is a single dated column. Only time and the selected line use ink. */
+#panel[data-page=board] {--sheet-width:580px;--paper:#171818;border-radius:9px}
+#panel[data-page=board] .dialoghead {border:0;padding-bottom:8px}
+#panel[data-page=board] #inside {padding-top:0}
+.journal-nav {display:flex;align-items:center;gap:8px;padding:10px 0 14px;border-bottom:1px solid var(--rule)}
+.journal-nav button {padding:6px 14px;min-height:36px;color:var(--sub)}
+.journal-nav button[aria-pressed=true] {color:var(--ink);background:#ffffff0d;font-weight:600}
+.journal-nav button span {font:13px var(--units);color:#acafb4}
+.journal-nav [aria-pressed=true] span {color:var(--mint)}
+.journal-foot {display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding:9px 0;color:var(--sub);font-size:13px}
+.journal-foot small,.journal-foot span {margin-right:auto;font-size:13px}
+.journal-foot button {padding:8px 10px;min-height:36px;font-size:13px}
+.journal-foot [data-do="board:erase"],.journal-foot [data-do="board:clear"]:hover {color:var(--red)}
+#panel[data-page=board] #inside .journal-pages h3 {
+  font:13px var(--units);letter-spacing:.06em;display:flex;align-items:center;
+  gap:15px;color:#b2b7be;margin:26px 0 8px;
+}
+#panel[data-page=board] #inside .journal-pages h3:first-child {margin-top:8px}
+.journal-pages h3:after {content:"";flex:auto;border-bottom:1px solid var(--rule)}
+.journal-line {
+  display:grid;grid-template-columns:48px minmax(0,1fr) 16px;gap:12px;
+  width:calc(100% + 16px);text-align:left;margin:0 -8px;padding:12px 8px;line-height:1.7;
+}
+.journal-line small {display:block;color:var(--sub);font-size:12px;line-height:1.6;margin-bottom:3px}
+.journal-line time {font:14px/1.6 var(--units);align-self:start;color:#b6b6b6}
+.journal-line svg {color:var(--quiet)}
+.journal-line:is(:hover,:focus-visible) :is(time,svg) {color:var(--mint)}
+.journal-empty {display:grid;justify-items:center;gap:9px;padding:38px 0;text-align:center}
+.journal-empty small,.journal-empty svg {color:var(--sub)}
+.journal-intro {padding:16px 0 4px;font-size:13px;color:var(--sub)}
+.journal-order {list-style:none;margin:0;padding:0}
+.journal-order li {
+  display:grid;grid-template-columns:30px minmax(0,1fr) 36px 36px;align-items:center;gap:7px;
+  margin:0;padding:15px 0;border-bottom:1px solid var(--rule);
+}
+.journal-order li>span {font:14px var(--units);color:var(--quiet)}
+.journal-order li:first-child>span {color:var(--mint)}
+.journal-order small {display:block;font-size:13px;color:var(--sub);margin-top:3px}
+.journal-order button {height:38px}
+.journal-order button:disabled {opacity:.22}
+@media(max-width:520px){
+  .journal-order li {gap:4px;grid-template-columns:22px minmax(0,1fr) 34px 34px;padding:11px 0}
+  .journal-order small {font-size:12px}
+  .journal-line {grid-template-columns:41px minmax(0,1fr) 14px;gap:9px}
+  .journal-line time {font-size:13px}
+  .journal-foot {gap:3px}
+}

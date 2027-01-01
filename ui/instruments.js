@@ -13,8 +13,8 @@
     let status = '', live = false, hint = '';
     if (act === 'engine') {
       live = !!stats.active;
-      status = live ? '工作中' : stats.codex ? '已就绪' : '未连接';
-      if (!live && stats.codex) hint = '已检测到本机 Codex，发送问题时连接模型';
+      status = live ? '工作中' : stats.available ? '已安装' : '未检测';
+      hint = title+' · '+note+'，点击选择客户端与模型';
     } else if (act === 'audio') {
       live = stats.voice === 'speaking' || stats.voice === 'listening';
       if (live) note = '语音与播报';
@@ -26,7 +26,7 @@
       status = count(stats.memories) + ' 条记忆';
     }
     return `<button data-do="${escape(act)}" class="mod" type="button"${hint ? ' title="' + escape(hint) + '"' : ''}>
-      ${window.icon(sym, 24)}<span><b>${escape(title)}</b><small>${escape(note)}</small></span>
+      <span class="instrument-mark">${window.icon(sym, 20)}</span><span class="instrument-body"><b>${escape(title)}</b><small>${escape(note)}</small></span>
       <span class="mod-detail${live ? ' mod-live' : ''}">${escape(status)}</span>${window.icon('right', 14)}</button>`;
   }
 

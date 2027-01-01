@@ -1,0 +1,111 @@
+/* One signal per channel. A hollow contact is idle; the paired arcs mean web. */
+.comm-compact,.comm-list {
+  --comm-gap:9px;
+  --comm-inset:7px;
+  --comm-name:32px;
+  display:grid;
+  container-type:inline-size;
+}
+.comm-local,.comm-web {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  text-align:left;
+  gap:var(--comm-gap);
+  min-height:clamp(32px,3.85dvh,42px);
+  width:calc(100% + 2 * var(--comm-inset));
+  margin-inline:calc(-1 * var(--comm-inset));
+  padding-inline:var(--comm-inset);
+  font-size:14px;
+}
+.comm-local.idle {color:var(--sub)}
+.comm-local[aria-busy=true],.comm-targets button[aria-busy=true] {opacity:.66;cursor:progress}
+.comm-local strong,.comm-web strong {min-width:var(--comm-name);font-weight:550;letter-spacing:.035em}
+.comm-mark {
+  position:relative;
+  flex:none;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  border:1px solid #8e9093;
+}
+.comm-mark.live,.comm-mark.unread {border-color:currentColor}
+.comm-mark.live:before,.comm-mark.unread:before,.comm-mark.web:before {
+  content:"";
+  position:absolute;
+  inset:2px;
+  border-radius:50%;
+  background:currentColor;
+}
+.comm-mark.web:before {inset:-1px 2px;border:1px solid #aaa;background:none}
+.comm-mark.web:after {content:"";position:absolute;top:3px;inset-inline:0;height:1px;background:#aaa}
+.comm-state {font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.comm-local.idle .comm-state {color:var(--quiet)}
+.comm-local.unread :is(.comm-state,.comm-mark) {color:var(--mint)}
+.comm-local>svg,.comm-targets svg {color:var(--quiet)}
+.comm-compact .comm-local>svg,.comm-go,.comm-targets {margin-left:auto}
+.comm-local:hover :is(.comm-state,.comm-go,svg),.comm-targets :hover svg {color:var(--ink)}
+.comm-targets {display:flex;align-items:center;gap:5px;margin-right:calc(-1 * var(--comm-inset))}
+.comm-targets :is(button,a) {
+  display:flex;
+  align-items:center;
+  white-space:nowrap;
+  color:#ddd;
+  min-height:29px;
+  padding-inline:var(--comm-inset);
+  font-size:13px;
+  gap:5px;
+}
+@container (max-width:240px) {
+  .comm-compact .comm-targets {gap:1px}
+  .comm-compact .comm-web .comm-state {font-size:12px}
+  .comm-compact .comm-targets svg {display:none}
+}
+@container (max-width:218px) {
+  .comm-compact .comm-web .comm-state {display:none}
+}
+.comm-list {--comm-inset:10px;--comm-name:58px;--comm-gap:12px}
+.comm-list :is(.comm-local,.comm-web) {min-height:60px;font-size:16px}
+.comm-list :is(.comm-state,.comm-go,button.comm-local .comm-go,.comm-targets :is(a,button)) {font-size:14px}
+.comm-list .comm-go {color:#ddd}
+.comm-list .comm-targets :is(a,button) {min-height:36px}
+.comm-list .comm-targets svg {margin-left:3px}
+#inside .comm-note {
+  margin:16px 0 24px;
+  color:var(--sub);
+  font-size:13px;
+  line-height:1.8;
+  text-wrap:pretty;
+}
+.comm-others {border-top:1px solid var(--rule);padding-top:14px}
+.comm-others summary,.comm-others button {
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:39px;
+  color:#ddd;
+  font-size:14px;
+  justify-content:flex-start;
+}
+.comm-others summary {list-style:none}
+.comm-others summary span {color:var(--sub);font-family:var(--units)}
+.comm-others summary svg {margin-left:auto}
+.comm-others[open] summary svg {transform:rotate(180deg)}
+.comm-others summary:hover {color:var(--ink)}
+.comm-others button {width:calc(100% + 16px);margin-inline:-8px;padding:0 8px}
+.comm-others small {margin-left:auto;white-space:nowrap;color:var(--quiet);font-size:12px}
+.comm-others button svg {color:var(--quiet)}
+@media(max-width:980px) {
+  .comm-compact :is(.comm-local,.comm-web,.comm-targets :is(a,button)) {min-height:42px}
+}
+@container (max-width:370px) {
+  .comm-list :is(.comm-local,.comm-web) {--comm-name:35px;--comm-gap:8px}
+  .comm-list .comm-targets svg {display:none}
+  .comm-list .comm-targets {gap:0}
+}
+@container (max-width:279px) {
+  .comm-list .comm-web .comm-state {display:none}
+  .comm-list .comm-go {display:none}
+  .comm-list .comm-local>svg {margin-left:auto}
+}
