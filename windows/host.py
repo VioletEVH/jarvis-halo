@@ -10,7 +10,7 @@ import narrator
 
 def run():
     try:
-        service = Server(18475)
+        service = Server(18476 if sys.argv[1:] == ["--check"] else 18475)
     except OSError:
         print('busy', flush=True)
         return

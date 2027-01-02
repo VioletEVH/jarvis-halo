@@ -13,7 +13,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("JarvisHalo")]
 [assembly: AssemblyProduct("JarvisHalo")]
 [assembly: AssemblyDescription("JarvisHalo")]
-[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyVersion("0.8.0.0")]
 
 static class Desktop {
     public const string Title = "JarvisHalo";
@@ -29,11 +29,39 @@ static class Desktop {
         return Assembly.Load(Resource(name+".dll"));
     }
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr window, int command);
+    static void Reopen() {
+        // The process launched by Explorer can grant focus to the older instance.
+        using (var self=Process.GetCurrentProcess()) {
+            foreach(var other in Process.GetProcessesByName(self.ProcessName)) using(other) {
+                try {
+                    if(other.Id==self.Id || other.SessionId!=self.SessionId ||
+                       other.MainWindowTitle!=Title)continue;
+                    IntPtr window=other.MainWindowHandle;
+                    if(window==IntPtr.Zero)continue;
+                    AllowSetForegroundWindow(other.Id);
+                    if(IsIconic(window))ShowWindowAsync(window,9); // SW_RESTORE
+                    SetForegroundWindow(window);
+                    break;
+                } catch(InvalidOperationException) {}
+                  catch(System.ComponentModel.Win32Exception) {}
+            }
+        }
+        Wake.Set();
+    }
+#if CHECK
+    const string WakeName=@"Local\JarvisHaloDesktop_Check";
+#else
+    const string WakeName=@"Local\JarvisHaloDesktop_05";
+#endif
     [STAThread]
     static void Main() {
         bool first;
-        using (Wake = new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\JarvisHaloDesktop_05",out first)) {
-            if (!first) { Wake.Set(); return; }
+        using (Wake = new EventWaitHandle(false,EventResetMode.AutoReset,WakeName,out first)) {
+            if (!first) { Reopen(); return; }
             try {
                 AppDomain.CurrentDomain.AssemblyResolve += Resolve;
                 SetProcessDpiAwarenessContext(new IntPtr(-4));
@@ -66,14 +94,18 @@ static class Desktop {
 }
 
 sealed class Halo : Form {
+#if CHECK
+    const string Entry = "http://127.0.0.1:18476/star05/index.html";
+#else
     const string Entry = "http://127.0.0.1:18475/star05/index.html";
+#endif
     const string Root = @"__PROJECT__";
     const string Voice = @"__VOICE__";
     readonly WebView2 web = new WebView2();
     readonly Label loading = new Label();
     Process host;
     RegisteredWaitHandle wait;
-    bool closing;
+    bool closing, loaded;
     FormWindowState beforeFull;
     Rectangle oldBounds;
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h,int attr,ref int val,int len);
@@ -107,6 +139,9 @@ sealed class Halo : Form {
             RedirectStandardInput=true, RedirectStandardOutput=true, RedirectStandardError=true
         };
         start.EnvironmentVariables["JARVIS_ZIPVOICE_DIR"]=Voice;
+#if CHECK
+        start.Arguments+=" --check";
+#endif
         host = Process.Start(start);
         host.BeginErrorReadLine();
         var ready=host.StandardOutput.ReadLineAsync();
@@ -126,8 +161,14 @@ sealed class Halo : Form {
             wait=ThreadPool.RegisterWaitForSingleObject(Desktop.Wake,delegate {
                 if(!closing && IsHandleCreated) {
                     try { BeginInvoke((Action)delegate {
+                        if(closing)return;
+                        if(!Visible)Show();
                         if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
                         Activate(); BringToFront();
+                        if(loaded)web.Focus();
+#if CHECK
+                        File.AppendAllText("check.log","wake "+WindowState+"\n");
+#endif
                     }); } catch(InvalidOperationException){}
                 }
             },null,Timeout.Infinite,false);
@@ -140,11 +181,21 @@ sealed class Halo : Form {
                 }
             };
             host.EnableRaisingEvents=true;
+            WatchStartup();
             var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Desktop.Data,"Profile"));
             if(closing)return;
             await web.EnsureCoreWebView2Async(env);
             if(closing)return;
             var core=web.CoreWebView2;
+#if CHECK
+            core.IsMuted=true;
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(@"window.played=[];
+                const play=HTMLMediaElement.prototype.play;
+                HTMLMediaElement.prototype.play=function(){
+                    this.addEventListener('playing',()=>played.push([Stage.name(),this.duration]),{once:true});
+                    return play.call(this);
+                };");
+#endif
             core.Settings.IsStatusBarEnabled=false;
             core.Settings.IsSwipeNavigationEnabled=false;
             core.Settings.AreBrowserAcceleratorKeysEnabled=false;
@@ -187,6 +238,7 @@ sealed class Halo : Form {
                 try {
                     string ok=await core.ExecuteScriptAsync("!!(window.bridge && window.Voice && document.querySelector('#composer'))");
                     if(ok!="true") throw new IOException("JarvisHalo 界面加载失败，请检查界面文件。");
+                    loaded=true;
                     loading.Hide(); web.Focus();
 #if CHECK
                     await Check(core);
@@ -196,8 +248,13 @@ sealed class Halo : Form {
             core.Navigate(Entry);
         }catch(Exception ex){Error(ex);}
     }
+    async void WatchStartup() {
+        await Task.Delay(30000);
+        if(!closing && !loaded)Error(new IOException("工作台界面加载超时，请重新打开 JarvisHalo。"));
+    }
     void Error(Exception ex) {
         if(closing)return;
+        closing=true;
         Desktop.Fail(ex);
         Close();
     }
@@ -214,34 +271,18 @@ sealed class Halo : Form {
     }
 #if CHECK
     async Task Check(CoreWebView2 core) {
-        core.IsMuted=true;
-        string init=await core.ExecuteScriptAsync(@"(()=>{
-            document.getElementById('voiceInfo').click();
-            window.lastPlay=false;
-            const play=HTMLMediaElement.prototype.play;
-            HTMLMediaElement.prototype.play=function(){
-                this.addEventListener('playing',()=>{window.lastPlay=this.duration},{once:true});
-                return play.call(this);
-            };
-            const last=localStorage.getItem('desktop-relaunch');
-            localStorage.setItem('desktop-relaunch','yes');
-            return [last,prefs.narrator.id,prefs.rate,Stage.name()];
-        })()");
-        File.AppendAllText("check.log",init+"\n");
-        for(int i=0;i<60;i++){
-            await Task.Delay(200);
-            if(await core.ExecuteScriptAsync("document.querySelector('#narrator-voice')?.value==='Jarvis'")== "true") break;
-        }
-        string played=await core.ExecuteScriptAsync("document.querySelector('[data-voice-action=sample]').click(); Voice.state");
-        for(int i=0;i<120;i++){
-            await Task.Delay(250);
-            string audio=await core.ExecuteScriptAsync("window.lastPlay");
-            if(audio!="false"){
-                File.AppendAllText("check.log",played+" audio duration="+audio+"\n");
-                Close();return;
+        File.AppendAllText("check.log","ready\n");
+        for(int step=1;step<=2;step++){
+            for(int i=0;i<160;i++){
+                await Task.Delay(250);
+                if(await core.ExecuteScriptAsync("played.length==="+step+" && Voice.state==='idle'")=="true")break;
+                if(i==159)throw new Exception("Unexpected greeting count or playback timeout");
             }
+            File.AppendAllText("check.log",await core.ExecuteScriptAsync("played")+"\n");
+            if(step==1)await core.ExecuteScriptAsync(@"document.querySelector('#engine').click();
+                document.querySelector('#fleet [data-arg='+ (Stage.name()==='Jarvis'?'Selena':'Jarvis') +']').click()");
         }
-        throw new Exception("No audio playback");
+        Close();
     }
 #endif
 }

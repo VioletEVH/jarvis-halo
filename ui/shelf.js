@@ -2,8 +2,8 @@
 // change after a refresh; never resolve a destructive action by row number.
 window.Shelf=(()=>{
   'use strict';
-  function create({size,all,drop,download}){
-    let index=0,multi=false,confirming=null;
+  function create({size,all,drop,download,dateScope}){
+    let index=0,multi=false,confirming=null,scope='';
     const checked=new Set();
     const last=()=>Math.max(0,Math.ceil(all().length/size)-1);
     const visible=()=>all().slice(index*size,(index+1)*size);
@@ -40,7 +40,7 @@ window.Shelf=(()=>{
     function toolbar(summary,extras,locked){
       if(confirming){
         const first=all().find(row=>row.id===confirming[0]);
-        const preview=confirming.length===1?'<span class="shelf-target" translate="no">'+
+        const preview=scope?'<span>'+esc(scope)+'</span>':confirming.length===1?'<span class="shelf-target" translate="no">'+
           esc((first.title||first.text||'').slice(0,60))+'</span>':'';
         return '<div class="shelf-bar asking"><span role="alert">将删除 '+confirming.length+' 项</span>'+preview+
           control('cancel','取消')+control('confirm','确认删除')+'</div>';
@@ -88,7 +88,13 @@ window.Shelf=(()=>{
           for(const item of slice)if(remove)checked.delete(item.id);else checked.add(item.id);
           break;
         }
+        case 'dates':
+          scope=dateScope?.();
+          if(!scope||multi||!all().length)return;
+          confirming=all().map(item=>item.id);
+          break;
         case 'download':case 'remove':{
+          scope='';
           const chosen=all().filter(item=>multi?checked.has(item.id):item.id===id);
           if(!chosen.length)return;
           if(action==='download'){

@@ -10,7 +10,7 @@ const base='http://127.0.0.1:'+(process.env.JARVIS_TEST_PORT||18471);
     p.on('pageerror',e=>errors.push(e.message));
     await p.addInitScript(()=>{
       if(!localStorage.getItem('jarvis-prefs'))localStorage.setItem('jarvis-prefs',JSON.stringify({
-        rate:.8,narrator:{source:'service',id:'Jarvis',allow:true,endpoint:'zipvoice-local-v1'}
+        rate:.8,welcomeVoice:false,narrator:{source:'service',id:'Jarvis',allow:true,endpoint:'zipvoice-local-v1'}
       }));
       window.Audio=class {async play(){} pause(){} removeAttribute(){} };
     });

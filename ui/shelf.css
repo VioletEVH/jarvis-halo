@@ -8,6 +8,24 @@
   background:linear-gradient(var(--paper) 80%,transparent);padding:3px 0 9px;
 }
 .shelf-count {margin-right:auto}
+.shelf-count:has(.brief-dates),.brief-dates,.brief-period {
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0;
+}
+#panel #inside .brief-dates :is(select,input) {
+  font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);background:transparent;
+  border:0;border-radius:0;padding:4px 2px;min-height:32px;text-align-last:left;
+}
+#panel #inside .brief-dates select {font-size:15px}
+#panel #inside .brief-dates :is(select,input):hover {background:var(--hover)}
+#panel #inside .brief-dates [data-do="shelf:dates"]:hover {color:#ff968b}
+.brief-dates option {background:#191919}
+@media(max-width:560px){
+  #inside .shelf-count:has(.brief-dates),.brief-dates {display:contents}
+  .brief-period {flex-basis:100%;gap:6px;flex-wrap:nowrap}
+  .brief-period input {flex:1;max-width:45%}
+  .brief-dates+span {margin-right:auto}
+  .brief-dates [data-do="shelf:dates"] {margin-left:auto}
+}
 .shelf-bar button,.shelf-actions button {
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:32px;min-width:30px;padding:0 6px;color:var(--sub);font-size:inherit;

@@ -141,6 +141,7 @@ window.Narrator = (() => {
       <div id="narrator-bank">${controls()}</div>
       <label class="row setting">语速<input data-pref="rate" type="range" value="${rate}" step=".1" min=".6" max="1.7"><output id="speed">${rate} ×</output></label>
       ${toggle('sound','语音播报',prefs.sound,'回答完成、日程到点或工作中断时播报。')}
+      ${toggle('welcomeVoice','启动与切换问候',prefs.welcomeVoice,'打开工作台或切换助手时，朗读一句问候。')}
       <p class="muted">${Voice.canListen?'语音输入由浏览器提供，可能使用在线识别。识别结束后自动发送。':'语音输入不可用，请用支持语音识别的浏览器打开。'}</p></div>`;
   }
   function choose(){

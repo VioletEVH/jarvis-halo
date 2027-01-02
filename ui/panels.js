@@ -236,7 +236,9 @@
     if (!article || typeof selectedArticle === 'undefined' || !selectedArticle) return;
     const entry = selectedArticle;
     const meta = article.querySelector(':scope > .muted');
-    const index = articles.findIndex(item => item.id === entry.id);
+    const collection = () => stack.at(-1)?.[0]==='news' ? Brief.filtered() : articles;
+    const rows = collection();
+    const index = rows.findIndex(item => item.id === entry.id);
     const page = node('div','pane-folio');
     const labels = node('span','pane-byline');
     labels.append(node('b','',entry.category),node('span','',entry.source),node('time','',entry.date));
@@ -255,21 +257,22 @@
     const direction = (delta, label) => {
       const button = node('button');
       button.type = 'button';
-      button.disabled = !articles[index+delta];
+      button.disabled = !rows[index+delta];
       button.setAttribute('aria-label',label);
       button.title = label;
       button.append(glyph(delta < 0 ? 'back' : 'arrow',16));
       button.addEventListener('click',() => {
-        const row = articles.findIndex(item => item.id === entry.id);
-        if (row < 0 || !articles[row+delta]) return;
-        window.panel('story',articles[row+delta].id,false);
+        const latest = collection();
+        const row = latest.findIndex(item => item.id === entry.id);
+        if (row < 0 || !latest[row+delta]) return;
+        window.panel('story',latest[row+delta].id,false);
         const next = root.querySelectorAll('.pane-pager button');
         const preferred = next[delta<0 ? 0 : 1];
         (preferred?.disabled ? next[delta<0 ? 1 : 0] : preferred)?.focus({preventScroll:true});
       });
       return button;
     };
-    const position = node('span','',number(index+1)+' / '+number(articles.length));
+    const position = node('span','',number(index+1)+' / '+number(rows.length));
     position.setAttribute('aria-live','polite');
     nav.append(direction(-1,'上一篇'),position,direction(1,'下一篇'));
     page.append(nav);

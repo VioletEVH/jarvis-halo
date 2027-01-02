@@ -116,6 +116,43 @@ const ids=items=>items.map(item=>item.id);
       }
       await p.click('#panel [data-do=close]');
     }
+    // Local calendar, a missing day, and multiple pages on one date.
+    await p.clock.install({time:new Date(2027,0,5,12)});
+    const dated=[...news,...['2027-01-03','2027-01-04','2027-01-05','2027-01-05'].map((date,i)=>
+      ({...news[0],date,id:'date'+i,url:'https://example.org/date'+i}))];
+    await p.evaluate(rows=>{
+      localStorage.removeItem('jarvis-news-deleted');
+      localStorage.setItem('jarvis-news',JSON.stringify(rows));
+    },dated);
+    await p.reload();
+    const openNews=()=>p.click('#group-news .more');
+    await openNews();
+    assert.deepEqual(await visible(),['date2','date3']);
+    await p.click('.bulletin .story[data-arg=date2]');
+    assert.match(await p.innerText('.pane-pager'),/01 \/ 02/);
+    await p.click('[data-do=back]');
+    const removeDates=()=>p.click('[data-do="shelf:dates"]');
+    await removeDates();await click('cancel');
+    assert.equal((await stored('news')).length,13);
+    await removeDates();await click('confirm');
+    assert.deepEqual(await visible(),['date1']);
+    await p.selectOption('#brief-date','all');
+    assert.equal((await visible()).length,7);
+    await p.selectOption('#brief-date','range');
+    await p.fill('#brief-to','2027-01-01');
+    assert.equal(await p.locator('[data-do="shelf:dates"]').count(),0);
+    await p.fill('#brief-from','2027-01-01');
+    await p.fill('#brief-to','2027-01-03');
+    await removeDates();
+    const prompt=await p.innerText('.shelf-bar.asking');
+    for(const part of ['2027-01-01','2027-01-03','10'])assert(prompt.includes(part));
+    await click('confirm');
+    assert.deepEqual(ids(await stored('news')),['date1']);
+    await p.reload();await openNews();
+    assert.deepEqual(await visible(),['date1']);
+    await p.setViewportSize({width:360,height:680});
+    await p.selectOption('#brief-date','range');
+    assert(await p.locator('#inside').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     assert.deepEqual(errors,[]);
     console.log('PASS: collections, cross-page selection, Markdown, cancel, delete, page fallback, refresh and shared notes');
   }finally{await browser.close()}

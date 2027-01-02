@@ -19,7 +19,8 @@ const Station=(()=>{
  }
  function restore(turn){
   if(!turn)return;
-  if(['Jarvis','Selena'].includes(turn.assistant))prefs.assistant=turn.assistant;
+  const changed=['Jarvis','Selena'].includes(turn.assistant)&&turn.assistant!==Stage.name();
+  if(changed)prefs.assistant=turn.assistant;
   let warning='';
   if(ids.includes(turn.agent)){
    const agent=turn.agent,client=entry(agent);
@@ -37,6 +38,7 @@ const Station=(()=>{
    prefs.models={...prefs.models,[agent]:selected};
   }
   savePrefs();
+  if(changed)Board.introduce();
   return warning
  }
  const online=()=>entry().available;

@@ -134,6 +134,50 @@
     save('board-history',archive);
   }
   let pulseTimer,readLine;
+  let started=false,welcoming=false,waitingForVoice=false;
+  function stopWelcome(){
+    started=true;
+    waitingForVoice=false;
+    if(welcoming)Voice.stop();
+  }
+  function endWelcome(){welcoming=false}
+  function speakWelcome(){
+    if(!prefs.welcomeVoice||task||Voice.state!=='idle'||document.hidden||Stage.active())return;
+    const options=Narrator.options();
+    if(options.narrator?.source!=='service'&&!Voice.list().length){
+      waitingForVoice=true;
+      setTimeout(()=>{waitingForVoice=false},4000);
+      return;
+    }
+    welcoming=true;
+    if(current.kind==='time'&&!replay)readLine(false);
+    else{
+      Stage.speech('voice');
+      Voice.speak(I18n.board(greeting(new Date()).text,I18n.speech),{...options,pretranslated:true});
+    }
+    if(Voice.state!=='speaking')welcoming=false;
+  }
+  function voicesReady(){
+    if(!waitingForVoice||!Voice.list().length)return;
+    waitingForVoice=false;
+    if(!input.value&&!$panel.open)speakWelcome();
+  }
+  function startup(){
+    if(started)return;
+    started=true;
+    if(!input.value&&!$panel.open&&!replay)speakWelcome();
+  }
+  function introduce(){
+    stopWelcome();
+    const now=new Date();
+    replay=null;
+    current={kind:'time',text:honorific()+'，'+Stage.label(Stage.name())+'为您服务。'};
+    trail=[current];cursor=0;
+    record(now);
+    savedOn=day(now)+current.text;
+    paint(1);
+    speakWelcome();
+  }
   function schedule(){
     clearInterval(pulseTimer);
     if(!prefs.boardPulse)return;
@@ -488,5 +532,6 @@
     if(removed(current))current=trail[cursor]=make('news',new Date());
     paint();
   }
-  window.Board={forget,init,refresh,html,handle,pulseSettings,schedule,intervalMinutes};
+  window.Board={forget,init,refresh,html,handle,pulseSettings,schedule,intervalMinutes,
+    startup,introduce,voicesReady,stopWelcome,endWelcome};
 })();

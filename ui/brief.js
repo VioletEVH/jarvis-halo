@@ -70,8 +70,30 @@
     });
     return button;
   }
+  let dateFilter='',from='',to='';
+  const dated=a=>/^\d{4}-\d{2}-\d{2}$/.test(a.date);
+  const dates=()=>[...new Set(articles.filter(dated).map(a=>a.date))].sort().reverse();
+  const localDay=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+  function resetDates(){
+    dateFilter=from=to='';
+    shelf.reset(true);
+  }
+  function filtered(){
+    if(!dateFilter||dateFilter==='all')return articles;
+    if(dateFilter==='range')return articles.filter(a=>dated(a)&&from&&to&&a.date>=from&&a.date<=to);
+    return articles.filter(a=>a.date===dateFilter);
+  }
+  function dateScope(){
+    if(dateFilter==='all'||!dateFilter)return '';
+    return dateFilter==='range'?from+' — '+to:dateFilter;
+  }
   const shelf=Shelf.create({
-    size:7,all:()=>articles,drop:ids=>removeNews(ids),
+    size:7,all:filtered,dateScope,
+    drop(ids){
+      if(!removeNews(ids))return false;
+      if(!filtered().length)resetDates();
+      return true;
+    },
     download(rows){
       if(rows.length===1)return saveArticle(rows[0]);
       const day=new Date().toLocaleDateString('sv-SE');
@@ -79,9 +101,40 @@
         rows.map(markdown).join('\n---\n\n'));
     }
   });
+  document.addEventListener('change',({target:el})=>{
+    if(page!=='news'||!el.matches('#brief-date,#brief-from,#brief-to'))return;
+    if(el.id==='brief-date'){
+      if(el.value==='range')from=to=dateFilter==='all'?dates()[0]:dateFilter;
+      dateFilter=el.value;
+    }else if(el.id==='brief-from')from=el.value;
+    else to=el.value;
+    shelf.reset(true);
+    refreshPanel();
+    inside.scrollTop=0;
+    document.getElementById(el.id)?.focus({preventScroll:true});
+  });
   function library(){
+    const days=dates(),now=new Date(),today=localDay(now);
+    now.setDate(now.getDate()-1);
+    const yesterday=localDay(now);
+    if(!dateFilter||(!['range','all'].includes(dateFilter)&&!days.includes(dateFilter))){
+      dateFilter=days.find(d=>d<=today)||days[0]||'';
+      shelf.reset(true);
+    }
+    const range=dateFilter==='range',rows=filtered();
+    const option=(value,label)=>'<option value="'+value+'" '+(value===dateFilter?'selected':'')+'>'+label+'</option>';
+    const selector=days.length?`<span class="brief-dates">
+      <select id="brief-date" aria-label="简报日期">
+        ${days.map(d=>option(d,(d===today?'今天　':d===yesterday?'昨天　':'')+d)).join('')}
+        ${option('range','日期范围')}${option('all','全部日期')}
+      </select>
+      ${range?`<span class="brief-period"><input type="date" id="brief-from" aria-label="开始日期" value="${from}">
+        <span>至</span><input type="date" id="brief-to" aria-label="结束日期" value="${to}"></span>`:''}
+      ${dateScope()&&rows.length?btn('shelf:dates',range?'删除范围内简报':'删除当日简报','trash'):''}
+    </span>`:'';
+    const empty=range&&from&&to&&from>to?'开始日期不能晚于结束日期。':'暂无简报';
     return shelf.render({
-      summary:articles.length?'共 '+articles.length+' 篇':'暂无简报',
+      summary:selector+'<span aria-live="polite">'+(rows.length?'共 '+rows.length+' 篇':empty)+'</span>',
       extras:btn('refresh',fetching?'刷新中…':'刷新简报','refresh'),
       cls:'bulletins',
       row(a,i){
@@ -195,5 +248,5 @@
     }
   }
   window.addEventListener('pagehide',save);
-  window.Brief = {shelf, library, render, controls, handle, restore, select, saveButton, paragraphs, transcript};
+  window.Brief = {shelf, library, filtered, resetDates, render, controls, handle, restore, select, saveButton, paragraphs, transcript};
 })();

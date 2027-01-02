@@ -7,6 +7,7 @@ function save(name,v){try{localStorage.setItem('jarvis-'+name,JSON.stringify(v))
 const prefs={palette:'pearl',form:0,paused:false,rate:1,voice:'',sound:false,chatHours:0,autoretry:false,fold:{},hidden:[], ...read('prefs',{})};
 // Preserve automatic speech for existing timers, then keep the switches independent.
 prefs.boardReadAloud ??= prefs.boardPulse===true && prefs.sound===true;
+prefs.welcomeVoice ??= true;
 const savePrefs=()=>save('prefs',prefs);
 // Star 04 fields are imported on first save. Sharing is opt-in.
 const profileText={
@@ -507,7 +508,7 @@ function panel(name,param='',push=true){if(Voice.state==='listening')Voice.stop(
 }
 const activeShelf=()=>page==='news'?Brief.shelf:page==='memory'?Desk.shelf:null;
 function closePanel(){
- Brief.shelf.reset(true);Desk.shelf.reset();
+ Brief.resetDates();Desk.shelf.reset();
  if(page==='tree'||stack.some(([name])=>name==='tree'))Station.closeTree();
  page=arg='';stack=[];inside.innerHTML='';if($panel.open)$panel.close();
 }
@@ -521,10 +522,11 @@ let speechDraft='';
 Voice.onText=(text,final)=>{if(final){input.value=speechDraft;ask(text)}else{input.value=text;resizeInput()}};
 Voice.onError=toast;
 Voice.onState=state=>{
+ if(state==='idle')Board.endWelcome();
  if(state==='idle'&&input.readOnly){input.value=speechDraft;resizeInput()}
  input.readOnly=state==='listening';art();Narrator.sync()
 };
-Voice.onVoices=()=>Narrator.sync();
+Voice.onVoices=()=>{Narrator.sync();Board.voicesReady()};
 const enterSolo=()=>{
  const on=document.body.classList.toggle('solo');$('#leaveSolo').hidden=!on;tab('home')
 };
@@ -652,7 +654,7 @@ Composer.init();
 function redraw(){feed();modules();if(['calendar','memory','weather','initiative'].includes(page))refreshPanel()}
 window.bridge={post,news,esc,ping,toast,redraw};
 Narrator.init();I18n.init();Desk.attach();Board.init();
-clock();art();log();meter();feed();status();tab('home');Station.load();Station.readProfile();
+clock();art();log();meter();feed();status();tab('home');Station.load();Station.readProfile().then(Board.startup);
 fetch('brief.json').then(r=>r.json()).then(items=>{
  if(!articles.length&&!deletedNews.size)articles=items;
  else for(const item of items){

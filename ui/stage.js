@@ -72,6 +72,7 @@ function step(n){
 function handle(action,val){
  switch(action){
   case 'assistants':
+   Board.stopWelcome();
    if(task||Voice.state!=='idle'){toast('等本轮问答或语音结束后再切换助手。');return true}
    show(scene==='fleet'?'':'fleet');return true;
   case 'choose':
@@ -79,7 +80,7 @@ function handle(action,val){
    if(!['Jarvis','Selena'].includes(val))return true;
    if(val===name()){show('');return true}
    prefs.assistant=val;savePrefs();
-   show('');notice('bloom',2000);return true;
+   show('');notice('bloom',2000);Board.introduce();return true;
   case 'gallery':
    if(task||Voice.state!=='idle'){toast('本轮结束后再预览形态。');return true}
    previewReturn=scene==='fleet'?scene:'';index=0;show('atlas');return true;

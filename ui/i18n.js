@@ -24,6 +24,7 @@ window.I18n=(()=>{
   }
   function board(raw,code=lang()){
     if(code==='zh')return raw;
+    if(window.HaloCopy[raw])return t(raw,code);
     const hit=raw.match(/^(.*?)[，、](先生|女士)([。？])(.*)$/u);
     if(!hit)return t(raw,code).trim();
     const salutation=hit[2]==='女士'?'ma’am':'sir';
