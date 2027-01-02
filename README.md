@@ -7,6 +7,7 @@
 <p align="center">Windows 上的个人 AI 工作台</p>
 
 <p align="center">
+  <a href="https://violetevh.github.io/jarvis-halo/">观看演示</a> ·
   <a href="#快速启动">快速启动</a> ·
   <a href="#连接一个-agent">连接 Agent</a> ·
   <a href="#语音准备">语音准备</a> ·
@@ -19,7 +20,11 @@ JarvisHalo 把对话、简报、记忆和日程放在一个窗口里。早上打
 
 **免费使用 · 源码可用 · 禁止售卖及收费服务**。允许学习、修改、免费分享和公司内部使用；出售软件、商业打包、收费托管及为外部客户收费部署或定制，需要另行书面授权。[许可范围](#许可) · [完整条款](./LICENSE)
 
-![JarvisHalo 工作台：中央是 Selena，左侧是助手模块、工作汇报和系统状态，右侧是回答与 AI 简报](./docs/selena-dashboard.png)
+<p align="center">
+  <a href="https://violetevh.github.io/jarvis-halo/"><strong>▶ 观看 JarvisHalo 实机演示</strong></a>　07:02 · 1080p · 无声录屏
+</p>
+
+[![点击播放 JarvisHalo 演示：Selena 对话、阅读简报、形态图鉴与切换到 Jarvis](./docs/selena-dashboard.png)](https://violetevh.github.io/jarvis-halo/)
 
 ## 快速启动
 
